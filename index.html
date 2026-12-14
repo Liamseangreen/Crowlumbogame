@@ -3,10 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2313100d'/%3E%3Cpath d='M32 8 14 16v15c0 12 8 22 18 25 10-3 18-13 18-25V16Z' fill='none' stroke='%23d9ae5b' stroke-width='4'/%3E%3Cpath d='M24 38h16M32 30v16' stroke='%23d9ae5b' stroke-width='4'/%3E%3C/svg%3E">
 <title>Crowlumbo: Case of the Missing Shiny</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap');
-
   :root {
     --bg-deep: #0b0907;
     --panel-bg: #13100d;
@@ -549,6 +548,31 @@
     color: var(--gold-bright);
     font-weight: 700;
   }
+
+  @media (max-width: 680px) {
+    .game-shell { padding: 6px; gap: 6px; }
+    .top-header { gap: 6px; }
+    .brand-title { font-size: 16px; }
+    .act-stepper { order: 3; flex-basis: 100%; }
+    .act-pill { font-size: 10px; padding: 5px 6px; }
+    .stage-frame { height: 300px; }
+    .dialogue-card { grid-template-columns: 58px 1fr; gap: 8px; padding: 8px; }
+    canvas#portrait { width: 56px; height: 56px; }
+    .dialogue-copy { min-height: 58px; font-size: 12.5px; }
+    .action-buttons { gap: 5px; }
+    .btn-choice { min-height: 38px; }
+    .key-hint { display: none; }
+  }
+
+  @media (max-width: 430px) {
+    .stage-frame { height: 260px; }
+    .brand-lockup { gap: 6px; }
+    .shield-icon { width: 30px; height: 30px; }
+    .btn-dossier { padding: 7px 8px; font-size: 11px; }
+    .suspect-strip { gap: 4px; }
+    .suspect-chip { font-size: 10px; padding: 5px 6px; }
+    .overlay-copy { font-size: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -855,4 +879,460 @@
     document.getElementById('clue-counter').textContent = `${state.found.length}/4`;
     document.getElementById('btn-dossier').textContent = `📒 Dossier ${state.found.length}/4`;
 
-    document.getElementById('step-1').className
+    for (let i = 1; i <= 3; i++) {
+      const step = document.getElementById(`step-${i}`);
+      step.className = 'act-pill';
+      if (i === state.act) step.classList.add('active');
+      if (i < state.act) step.classList.add('done');
+    }
+
+    document.getElementById('suspect-strip').classList.toggle('visible', state.started && state.act === 2);
+    document.querySelectorAll('.suspect-chip').forEach((chip) => {
+      chip.classList.toggle('active', chip.dataset.id === state.suspect);
+    });
+  }
+
+  function syncDossier() {
+    const grid = document.getElementById('dossier-grid');
+    if (!state.found.length) {
+      grid.innerHTML = '<div style="font-size:12px;color:var(--muted);">No clues collected yet. Search the marked areas on the rooftop.</div>';
+      return;
+    }
+
+    grid.innerHTML = '';
+    CLUES.filter((clue) => state.found.includes(clue.id)).forEach((clue) => {
+      const item = document.createElement('div');
+      item.className = 'clue-item' + (state.act === 2 ? ' presentable' : '');
+      item.innerHTML = `
+        <div class="clue-item-title">${clue.code}: ${clue.title}</div>
+        <div class="clue-item-desc">${clue.desc}</div>
+        ${state.act === 2 ? '<span class="present-tag">Present Evidence</span>' : ''}
+      `;
+      if (state.act === 2) item.onclick = () => presentEvidence(clue.id);
+      grid.appendChild(item);
+    });
+  }
+
+  function toggleDossier(force) {
+    state.dossierOpen = typeof force === 'boolean' ? force : !state.dossierOpen;
+    document.getElementById('dossier-drawer').classList.toggle('open', state.dossierOpen);
+  }
+
+  function drawPortrait() {
+    const canvas = document.getElementById('portrait');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#21180f';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    let colors = ['#171411', '#4d5b5c', '#b58b47'];
+    let accent = '#d9ae5b';
+    if (state.speaker === 'barnaby') { colors = ['#4a5658', '#9aa0a0', '#c5c9b6']; accent = '#6f7c7d'; }
+    if (state.speaker === 'vinnie') { colors = ['#3a2921', '#8d7e72', '#c29a60']; accent = '#b83232'; }
+    if (state.speaker === 'mona') { colors = ['#30202a', '#ede1d1', '#b83232']; accent = '#ef4444'; }
+
+    ctx.fillStyle = colors[0];
+    ctx.fillRect(10, 10, 76, 76);
+    ctx.fillStyle = colors[1];
+    ctx.beginPath();
+    ctx.ellipse(48, 48, 27, 31, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#171411';
+    ctx.beginPath();
+    ctx.moveTo(30, 31);
+    ctx.lineTo(20, 8);
+    ctx.lineTo(43, 26);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(66, 31);
+    ctx.lineTo(76, 8);
+    ctx.lineTo(53, 26);
+    ctx.fill();
+
+    ctx.fillStyle = '#090807';
+    ctx.beginPath();
+    ctx.ellipse(39, 44, 3, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(57, 44, 3, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(48, 48);
+    ctx.lineTo(41, 61);
+    ctx.lineTo(55, 61);
+    ctx.stroke();
+    ctx.fillStyle = colors[2];
+    ctx.fillRect(25, 71, 46, 25);
+  }
+
+  function roundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawRooftop(ctx, w, h) {
+    ctx.fillStyle = '#151718';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#25221d';
+    ctx.fillRect(0, h * 0.61, w, h * 0.39);
+    ctx.fillStyle = '#3d382f';
+    ctx.fillRect(0, h * 0.58, w, 5);
+
+    ctx.fillStyle = '#1d1b19';
+    ctx.fillRect(w * 0.04, h * 0.18, w * 0.24, h * 0.40);
+    ctx.fillStyle = '#2d2a25';
+    ctx.fillRect(w * 0.07, h * 0.22, w * 0.18, h * 0.25);
+    ctx.fillStyle = '#111316';
+    ctx.fillRect(w * 0.09, h * 0.26, w * 0.14, h * 0.17);
+    ctx.strokeStyle = '#5a4a31';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(w * 0.09, h * 0.26, w * 0.14, h * 0.17);
+
+    ctx.fillStyle = '#2b2925';
+    ctx.fillRect(w * 0.70, h * 0.22, w * 0.22, h * 0.36);
+    ctx.fillStyle = '#17191a';
+    ctx.fillRect(w * 0.73, h * 0.28, w * 0.16, h * 0.20);
+    ctx.strokeStyle = '#5b4b34';
+    ctx.strokeRect(w * 0.73, h * 0.28, w * 0.16, h * 0.20);
+
+    ctx.fillStyle = '#0c0c0d';
+    ctx.fillRect(w * 0.52, h * 0.48, w * 0.12, h * 0.10);
+    ctx.fillStyle = '#302d27';
+    ctx.fillRect(w * 0.53, h * 0.44, w * 0.10, h * 0.06);
+
+    ctx.strokeStyle = 'rgba(217,174,91,0.18)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 70; i++) {
+      const x = (i * 83 + state.time * 17) % w;
+      const y = (i * 47 + state.time * 38) % h;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 7, y + 15);
+      ctx.stroke();
+    }
+  }
+
+  function drawSpeakeasy(ctx, w, h) {
+    ctx.fillStyle = '#14100d';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#22180f';
+    ctx.fillRect(0, h * 0.66, w, h * 0.34);
+    ctx.fillStyle = '#5a4324';
+    ctx.fillRect(w * 0.12, h * 0.13, w * 0.76, h * 0.12);
+    ctx.fillStyle = '#1a1713';
+    ctx.fillRect(w * 0.16, h * 0.18, w * 0.68, h * 0.54);
+
+    ctx.fillStyle = '#d9ae5b';
+    for (let i = 0; i < 7; i++) {
+      ctx.fillRect(w * (0.19 + i * 0.09), h * 0.26, w * 0.035, h * 0.16);
+    }
+    ctx.fillStyle = '#3d2420';
+    ctx.fillRect(w * 0.08, h * 0.60, w * 0.84, h * 0.08);
+
+    const suspects = [
+      { id: 'barnaby', x: 0.24, c: '#4a5658' },
+      { id: 'vinnie', x: 0.50, c: '#3a2921' },
+      { id: 'mona', x: 0.76, c: '#30202a' }
+    ];
+    suspects.forEach((s) => {
+      ctx.save();
+      ctx.globalAlpha = s.id === state.suspect ? 1 : 0.72;
+      ctx.fillStyle = s.c;
+      ctx.beginPath();
+      ctx.ellipse(w * s.x, h * 0.49, 24, 31, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#090807';
+      ctx.beginPath();
+      ctx.arc(w * s.x - 7, h * 0.45, 3, 0, Math.PI * 2);
+      ctx.arc(w * s.x + 7, h * 0.45, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawScene() {
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const rect = canvas.getBoundingClientRect();
+    if (canvas.width !== Math.round(rect.width) || canvas.height !== Math.round(rect.height)) {
+      canvas.width = Math.round(rect.width);
+      canvas.height = Math.round(rect.height);
+    }
+    const w = canvas.width;
+    const h = canvas.height;
+    state.time += 0.016;
+
+    if (state.act === 1) drawRooftop(ctx, w, h);
+    else drawSpeakeasy(ctx, w, h);
+
+    if (state.started && state.act === 1) {
+      CLUES.forEach((clue) => {
+        if (state.found.includes(clue.id)) return;
+        const x = clue.nx * w;
+        const y = clue.ny * h;
+        const pulse = 0.65 + Math.sin(state.time * 3 + x) * 0.18;
+        ctx.save();
+        ctx.strokeStyle = `rgba(245,207,118,${pulse})`;
+        ctx.fillStyle = `rgba(245,207,118,${0.12 + pulse * 0.10})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, 16 + pulse * 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    const beam = ctx.createRadialGradient(state.mx * w, state.my * h, 20, state.mx * w, state.my * h, 150);
+    beam.addColorStop(0, 'rgba(0,0,0,0)');
+    beam.addColorStop(1, 'rgba(0,0,0,.28)');
+    ctx.fillStyle = beam;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+
+    if (state.hoveredClue) {
+      ctx.fillStyle = 'rgba(10,8,6,.88)';
+      ctx.strokeStyle = '#d9ae5b';
+      ctx.lineWidth = 1;
+      roundedRect(ctx, state.mx * w + 12, state.my * h - 34, 148, 28, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f5cf76';
+      ctx.font = '12px Courier Prime, monospace';
+      ctx.fillText('Click to examine', state.mx * w + 22, state.my * h - 15);
+    }
+
+    requestAnimationFrame(drawScene);
+  }
+
+  function collectClue(clueId) {
+    if (state.act !== 1 || state.found.includes(clueId)) return;
+    const clue = CLUES.find((c) => c.id === clueId);
+    state.found.push(clueId);
+    stamp(`${clue.code} LOGGED`);
+    syncUI();
+    syncDossier();
+    say('crowlumbo', 'CROWLUMBO', 'CLUE DISCOVERED', `${clue.title}. ${clue.desc}`, [
+      { label: state.found.length === 4 ? 'Go to the Speakeasy' : 'Keep Searching', cls: state.found.length === 4 ? 'gold' : '', fn: () => state.found.length === 4 ? enterSpeakeasy() : say('crowlumbo', 'CROWLUMBO', 'ROOFTOP CRIME SCENE', 'There are more clues in the rain. Scan the remaining glints.') }
+    ]);
+  }
+
+  function enterSpeakeasy() {
+    state.act = 2;
+    toggleDossier(false);
+    syncDossier();
+    syncUI();
+    say(state.suspect, SUSPECTS[state.suspect].tag, 'THE GILDED PERCH', SUSPECTS[state.suspect].intro, [
+      { label: SUSPECTS[state.suspect].q1, fn: () => askSuspect(1) },
+      { label: SUSPECTS[state.suspect].q2, fn: () => askSuspect(2) },
+      { label: 'Present Evidence', cls: 'gold', fn: () => {
+        toggleDossier(true);
+        say('crowlumbo', 'CROWLUMBO', 'EVIDENCE DOSSIER', 'Choose an exhibit from the dossier, or keep the questioning civil.');
+      } }
+    ]);
+  }
+
+  function askSuspect(question) {
+    const suspect = SUSPECTS[state.suspect];
+    say(state.suspect, suspect.tag, 'INTERROGATION', suspect[question === 1 ? 'r1' : 'r2'], [
+      { label: 'Ask Another Question', fn: () => {
+        say(state.suspect, suspect.tag, 'INTERROGATION', suspect.intro, [
+          { label: suspect.q1, fn: () => askSuspect(1) },
+          { label: suspect.q2, fn: () => askSuspect(2) },
+          { label: 'Present Evidence', cls: 'gold', fn: () => toggleDossier(true) }
+        ]);
+      }},
+      { label: 'Change Suspect', fn: () => say('crowlumbo', 'CROWLUMBO', 'THE GILDED PERCH', 'Pick a suspect from the tabs above.') }
+    ]);
+  }
+
+  function presentEvidence(clueId) {
+    const suspect = SUSPECTS[state.suspect];
+    toggleDossier(false);
+    if (suspect.valid.includes(clueId)) {
+      state.cracked[state.suspect] = true;
+      const badge = document.getElementById(`badge-${state.suspect}`);
+      badge.textContent = 'Cracked';
+      badge.className = 'chip-badge cracked';
+      stamp('ALIBI CRACKED');
+      say(state.suspect, suspect.tag, 'ALIBI BROKEN', suspect.crack, [
+        { label: 'Continue Interrogation', cls: 'gold', fn: () => askSuspect(1) },
+        { label: 'Spring the Trap', cls: 'red', fn: openFinalTrap }
+      ]);
+    } else {
+      state.mistakes++;
+      say(state.suspect, suspect.tag, 'NO EFFECT', suspect.wrong, [
+        { label: 'Try Another Exhibit', cls: 'gold', fn: () => toggleDossier(true) },
+        { label: 'Change Suspect', fn: () => say('crowlumbo', 'CROWLUMBO', 'THE GILDED PERCH', 'Pick another suspect from the tabs above.') }
+      ]);
+    }
+  }
+
+  function openFinalTrap() {
+    if (!state.cracked.mona && !state.cracked.barnaby && !state.cracked.vinnie) {
+      say('crowlumbo', 'CROWLUMBO', 'NOT ENOUGH', 'The trap is too thin. Break at least one alibi before naming the mastermind.', [
+        { label: 'Continue Interrogation', cls: 'gold', fn: () => enterSuspect(state.suspect) }
+      ]);
+      return;
+    }
+    state.act = 3;
+    syncUI();
+    document.getElementById('act3-overlay').classList.remove('hidden');
+  }
+
+  function enterSuspect(id) {
+    state.suspect = id;
+    syncUI();
+    const suspect = SUSPECTS[id];
+    say(id, suspect.tag, 'THE GILDED PERCH', state.cracked[id] ? suspect.done : suspect.intro, [
+      { label: suspect.q1, fn: () => askSuspect(1) },
+      { label: suspect.q2, fn: () => askSuspect(2) },
+      { label: 'Present Evidence', cls: 'gold', fn: () => toggleDossier(true) }
+    ]);
+  }
+
+  function springTrap() {
+    const suspectCorrect = state.pickSuspect === 'mona';
+    const clueCorrect = state.pickClue === 'lock';
+    document.getElementById('act3-overlay').classList.add('hidden');
+    state.act = 4;
+    syncUI();
+    const end = document.getElementById('end-overlay');
+    end.classList.remove('hidden');
+
+    if (suspectCorrect && clueCorrect) {
+      document.getElementById('end-title').textContent = 'CASE CLOSED';
+      document.getElementById('end-sub').textContent = 'One More Thing...';
+      document.getElementById('end-copy').textContent = `The lipstick smudge and Mona’s contrived alibi were the final pieces. The Star of Ravenhurst was recovered with ${state.mistakes} false move${state.mistakes === 1 ? '' : 's'} along the way.`;
+    } else {
+      document.getElementById('end-title').textContent = 'A FALSE ACCUSATION';
+      document.getElementById('end-sub').textContent = 'The Culprit Flew the Coop';
+      document.getElementById('end-copy').textContent = 'The evidence did not fit the accusation. Mona slipped through the speakeasy door—and Crowlumbo has one more lesson to learn.';
+    }
+  }
+
+  function resetGame() {
+    state.started = false;
+    state.act = 1;
+    state.found = [];
+    state.suspect = 'barnaby';
+    state.cracked = { barnaby: false, vinnie: false, mona: false };
+    state.mistakes = 0;
+    state.pickSuspect = 'mona';
+    state.pickClue = 'lock';
+    document.getElementById('end-overlay').classList.add('hidden');
+    document.getElementById('act3-overlay').classList.add('hidden');
+    document.getElementById('start-overlay').classList.remove('hidden');
+    document.querySelectorAll('.chip-badge').forEach((badge) => {
+      badge.textContent = 'Alibi';
+      badge.className = 'chip-badge';
+    });
+    toggleDossier(false);
+    syncUI();
+    syncDossier();
+    say('crowlumbo', 'CROWLUMBO', 'ROOFTOP CRIME SCENE', 'Back on the rain-slicked roof. Sweep your beam over any remaining clues.');
+  }
+
+  function setup() {
+    const canvas = document.getElementById('scene');
+    const cluePicks = document.getElementById('clue-picks');
+
+    CLUES.forEach((clue) => {
+      const button = document.createElement('button');
+      button.className = 'pick-btn' + (clue.id === state.pickClue ? ' selected' : '');
+      button.textContent = clue.code;
+      button.title = clue.title;
+      button.onclick = () => {
+        state.pickClue = clue.id;
+        document.querySelectorAll('#clue-picks .pick-btn').forEach((b) => b.classList.remove('selected'));
+        button.classList.add('selected');
+      };
+      cluePicks.appendChild(button);
+    });
+
+    document.querySelectorAll('#suspect-picks .pick-btn').forEach((button) => {
+      button.onclick = () => {
+        state.pickSuspect = button.dataset.val;
+        document.querySelectorAll('#suspect-picks .pick-btn').forEach((b) => b.classList.remove('selected'));
+        button.classList.add('selected');
+      };
+    });
+
+    document.getElementById('btn-begin').onclick = () => {
+      state.started = true;
+      document.getElementById('start-overlay').classList.add('hidden');
+      syncUI();
+      say('crowlumbo', 'CROWLUMBO', 'ROOFTOP CRIME SCENE', 'A four-point search. Move your beam over the rooftop and click any glint that looks out of place.');
+    };
+
+    document.getElementById('btn-dossier').onclick = () => toggleDossier();
+    document.getElementById('btn-close-dossier').onclick = () => toggleDossier(false);
+    document.getElementById('btn-sound').onclick = toggleAudio;
+    document.getElementById('btn-spring-trap').onclick = springTrap;
+    document.getElementById('btn-back-club').onclick = () => {
+      document.getElementById('act3-overlay').classList.add('hidden');
+      state.act = 2;
+      syncUI();
+    };
+    document.getElementById('btn-replay').onclick = resetGame;
+
+    document.querySelectorAll('.suspect-chip').forEach((chip) => {
+      chip.onclick = () => enterSuspect(chip.dataset.id);
+    });
+
+    canvas.addEventListener('mousemove', (event) => {
+      const rect = canvas.getBoundingClientRect();
+      state.mx = (event.clientX - rect.left) / rect.width;
+      state.my = (event.clientY - rect.top) / rect.height;
+      state.hoveredClue = null;
+      if (state.started && state.act === 1) {
+        CLUES.forEach((clue) => {
+          if (state.found.includes(clue.id)) return;
+          const dx = state.mx - clue.nx;
+          const dy = state.my - clue.ny;
+          if (Math.sqrt(dx * dx + dy * dy) < 0.055) state.hoveredClue = clue.id;
+        });
+      }
+    });
+
+    canvas.addEventListener('click', () => {
+      if (state.hoveredClue) collectClue(state.hoveredClue);
+    });
+
+    document.getElementById('dialogue-card').addEventListener('click', () => {
+      if (state.shown < state.fullText.length) {
+        state.shown = state.fullText.length;
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.code === 'Space') {
+        event.preventDefault();
+        if (state.shown < state.fullText.length) state.shown = state.fullText.length;
+      }
+      if (event.key.toLowerCase() === 'e') toggleDossier();
+    });
+
+    syncUI();
+    syncDossier();
+    drawPortrait();
+    drawScene();
+  }
+
+  setInterval(() => {
+    if (state.shown < state.fullText.length) {
+      state.shown++;
+      document.getElementById('dialogue-copy').textContent = state.fullText.slice(0, state.shown);
+    }
+  }, 20);
+
+  setup();
+})();
+</script>
