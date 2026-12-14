@@ -846,7 +846,32 @@
   /* Soft procedural rain, noir chords, and UI cues. */
   let audioCtx = null;
   let rainGain = null;
+  let musicGain = null;
+  let musicFilter = null;
   let jazzLoop = null;
+
+  function playJazzNote(frequency, start, duration, volume, voice = 'piano') {
+    const partials = voice === 'bass'
+      ? [{ ratio: 1, type: 'triangle', level: 1 }, { ratio: 2, type: 'sine', level: 0.12 }]
+      : [{ ratio: 1, type: 'sine', level: 1 }, { ratio: 2, type: 'sine', level: 0.20 }, { ratio: 3, type: 'sine', level: 0.06 }];
+
+    partials.forEach((partial) => {
+      const oscillator = audioCtx.createOscillator();
+      const envelope = audioCtx.createGain();
+      const peak = volume * partial.level;
+      oscillator.type = partial.type;
+      oscillator.frequency.setValueAtTime(frequency * partial.ratio, start);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.linearRampToValueAtTime(peak, start + 0.012);
+      envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.32), start + 0.16);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(envelope);
+      envelope.connect(musicFilter);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.02);
+    });
+  }
+
   function toggleAudio() {
     if (!audioCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -862,14 +887,23 @@
       filter.frequency.value = 850;
       rainGain = audioCtx.createGain();
       rainGain.gain.value = 0;
+      musicFilter = audioCtx.createBiquadFilter();
+      musicFilter.type = 'lowpass';
+      musicFilter.frequency.value = 1550;
+      musicFilter.Q.value = 0.45;
+      musicGain = audioCtx.createGain();
+      musicGain.gain.value = 0;
       src.connect(filter);
       filter.connect(rainGain);
       rainGain.connect(audioCtx.destination);
+      musicFilter.connect(musicGain);
+      musicGain.connect(audioCtx.destination);
       src.start();
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
     state.sound = !state.sound;
     rainGain.gain.setTargetAtTime(state.sound ? 0.028 : 0, audioCtx.currentTime, 0.35);
+    musicGain.gain.setTargetAtTime(state.sound ? 0.72 : 0, audioCtx.currentTime, 0.55);
 
     const btn = document.getElementById('btn-sound');
     btn.textContent = state.sound ? '🔊' : '🔇';
@@ -883,42 +917,25 @@
         [98.00, 146.83, 164.81, 220.00],
         [65.41, 98.00, 130.81, 164.81]
       ];
-      const melody = [440, 392, 369.99, 329.63, 293.66, 329.63, 392, 349.23];
+      const melody = [493.88, 440, 392, 349.23, 329.63, 392, 440, 369.99];
       let bar = 0;
-      jazzLoop = setInterval(() => {
+      const playBar = () => {
         if (!state.sound) return;
         const now = audioCtx.currentTime;
         const chord = chords[bar % chords.length];
-        chord.forEach((frequency, index) => {
-          const oscillator = audioCtx.createOscillator();
-          const envelope = audioCtx.createGain();
-          const start = now + index * 0.11;
-          const duration = index === 0 ? 2.5 : 2.1;
-          oscillator.type = index === 0 ? 'triangle' : 'sine';
-          oscillator.frequency.setValueAtTime(frequency, start);
-          envelope.gain.setValueAtTime(0.0001, start);
-          envelope.gain.linearRampToValueAtTime(index === 0 ? 0.018 : 0.008, start + 0.18);
-          envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-          oscillator.connect(envelope);
-          envelope.connect(audioCtx.destination);
-          oscillator.start(start);
-          oscillator.stop(start + duration + 0.02);
+        const swing = bar % 2 ? 0.08 : 0;
+        playJazzNote(chord[0] / 2, now, 2.8, 0.025, 'bass');
+        [chord[1], chord[3], chord[2], chord[1]].forEach((frequency, index) => {
+          playJazzNote(frequency, now + [0.18, 0.94, 1.72, 2.48][index] + swing, 0.92, 0.014);
         });
-
-        const topNote = audioCtx.createOscillator();
-        const topEnvelope = audioCtx.createGain();
-        const topStart = now + 0.72;
-        topNote.type = 'sine';
-        topNote.frequency.setValueAtTime(melody[bar % melody.length], topStart);
-        topEnvelope.gain.setValueAtTime(0.0001, topStart);
-        topEnvelope.gain.linearRampToValueAtTime(0.006, topStart + 0.12);
-        topEnvelope.gain.exponentialRampToValueAtTime(0.0001, topStart + 1.65);
-        topNote.connect(topEnvelope);
-        topEnvelope.connect(audioCtx.destination);
-        topNote.start(topStart);
-        topNote.stop(topStart + 1.68);
+        playJazzNote(melody[bar % melody.length], now + 0.68 + swing, 1.45, 0.009);
+        if (bar % 4 === 3) {
+          playJazzNote(melody[(bar + 2) % melody.length], now + 2.04, 0.9, 0.006);
+        }
         bar++;
-      }, 3000);
+      };
+      playBar();
+      jazzLoop = setInterval(playBar, 3200);
     }
   }
 
@@ -1762,7 +1779,7 @@
     const canvas = document.getElementById('scene');
     const ctx = canvas.getContext('2d');
     const rect = canvas.getBoundingClientRect();
-    const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+    const pixelRatio = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
     const pixelWidth = Math.round(rect.width * pixelRatio);
     const pixelHeight = Math.round(rect.height * pixelRatio);
     if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
