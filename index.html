@@ -736,7 +736,7 @@
     <div class="stage-overlay hidden" id="final-trap-overlay">
       <div class="overlay-sub" style="margin-bottom:6px;">"Oh, just one more thing..."</div>
       <p class="overlay-copy" style="margin-bottom:10px;">
-        At the last ferry, Crowlumbo spots one detail the thief overlooked. Pick the mastermind and the evidence that seals the case:
+        Choose whom to accuse and the evidence to present. If you have the right suspect and clue, you will confront Mona at the gangway.
       </p>
       <div class="accuse-box">
         <div style="font-size:11px;color:var(--gold);text-transform:uppercase;">Mastermind</div>
@@ -749,17 +749,30 @@
         <div class="accuse-row" style="grid-template-columns:repeat(2,1fr);" id="clue-picks"></div>
       </div>
       <div style="display:flex;gap:8px;">
-        <button class="btn-begin" id="btn-spring-trap">Stop the Ferry</button>
+        <button class="btn-begin" id="btn-spring-trap">Make the Accusation</button>
         <button class="btn-choice" id="btn-back-club">Back to Pier</button>
       </div>
     </div>
 
+    <div class="stage-overlay hidden" id="confrontation-overlay" aria-live="polite">
+      <div class="overlay-title">THE CONFRONTATION</div>
+      <div class="overlay-sub">PIER 9 • THE LAST FERRY</div>
+      <p class="overlay-copy">
+        <strong>Crowlumbo:</strong> “Mona! The manifest names M. Nocturne. Your crimson velvet and the diamond dust put the Star aboard this ferry. You’re not going anywhere.”
+      </p>
+      <p class="overlay-copy">
+        <strong>Mona:</strong> “You can’t prove a thing, detective—”<br>
+        <strong>Crowlumbo:</strong> “The evidence says otherwise. Hands where I can see them.”
+      </p>
+      <button class="btn-begin" id="btn-confront-mona">Take Mona into Custody</button>
+    </div>
+
     <!-- Ending Overlay -->
-    <div class="stage-overlay hidden" id="end-overlay">
-      <div class="overlay-title" id="end-title" style="font-size:28px;">CASE CLOSED</div>
-      <div class="overlay-sub" id="end-sub">The Owl Dropped Her Pearls</div>
+    <div class="stage-overlay hidden" id="end-overlay" aria-live="polite">
+      <div class="overlay-title" id="end-title" style="font-size:28px;">CASE SOLVED</div>
+      <div class="overlay-sub" id="end-sub">CASE COMPLETE • MONA IN CUSTODY</div>
       <p class="overlay-copy" id="end-copy"></p>
-      <button class="btn-begin" id="btn-replay">Investigate Again</button>
+      <button class="btn-begin" id="btn-replay">Start a New Case</button>
     </div>
   </div>
 
@@ -2140,24 +2153,36 @@
   }
 
   function springTrap() {
+    if (state.act !== 4) return;
     const suspectCorrect = state.pickSuspect === 'mona';
     const clueCorrect = state.pickClue === 'manifest';
     document.getElementById('final-trap-overlay').classList.add('hidden');
-    state.act = 5;
-    playSfx(suspectCorrect && clueCorrect ? 'case' : 'wrong');
-    syncUI();
     const end = document.getElementById('end-overlay');
-    end.classList.remove('hidden');
 
     if (suspectCorrect && clueCorrect) {
-      document.getElementById('end-title').textContent = 'CASE CLOSED';
-      document.getElementById('end-sub').textContent = 'One More Thing...';
-      document.getElementById('end-copy').textContent = `The manifest was booked under Mona’s stage name. The velvet thread and diamond dust put the Star of Ravenhurst on her ferry. Crowlumbo blocks the gangway and returns the jewel to its case${state.mistakes ? ` after ${state.mistakes} wrong turn${state.mistakes === 1 ? '' : 's'}` : ''}.`;
+      playSfx('reveal');
+      document.getElementById('confrontation-overlay').classList.remove('hidden');
     } else {
-      document.getElementById('end-title').textContent = 'A FALSE ACCUSATION';
-      document.getElementById('end-sub').textContent = 'The Culprit Flew the Coop';
-      document.getElementById('end-copy').textContent = 'The manifest and the name on your accusation do not match. Mona slips aboard the ferry with the Star. The case is still open.';
+      state.act = 5;
+      playSfx('wrong');
+      syncUI();
+      document.getElementById('end-title').textContent = 'CASE UNSOLVED';
+      document.getElementById('end-sub').textContent = 'GAME OVER • THE FERRY HAS LEFT';
+      document.getElementById('end-copy').textContent = 'The accusation did not match the evidence. Mona slips aboard with the Star, and the case remains open. Start a new case to investigate again.';
+      end.classList.remove('hidden');
     }
+  }
+
+  function takeMonaIntoCustody() {
+    if (state.act !== 4) return;
+    document.getElementById('confrontation-overlay').classList.add('hidden');
+    state.act = 5;
+    playSfx('case');
+    syncUI();
+    document.getElementById('end-title').textContent = 'CASE SOLVED';
+    document.getElementById('end-sub').textContent = 'CASE COMPLETE • MONA IN CUSTODY';
+    document.getElementById('end-copy').textContent = `Mona is caught at the gangway, and the Star of Ravenhurst is recovered. The case is closed${state.mistakes ? ` after ${state.mistakes} wrong turn${state.mistakes === 1 ? '' : 's'}` : ''}. Start a new case whenever you are ready.`;
+    document.getElementById('end-overlay').classList.remove('hidden');
   }
 
   function resetGame() {
@@ -2175,6 +2200,7 @@
     state.nearbyClue = null;
     document.getElementById('end-overlay').classList.add('hidden');
     document.getElementById('final-trap-overlay').classList.add('hidden');
+    document.getElementById('confrontation-overlay').classList.add('hidden');
     document.querySelector('.stage-frame').classList.remove('final-trap');
     document.querySelectorAll('.chip-badge').forEach((badge) => {
       badge.textContent = 'Alibi';
@@ -2230,13 +2256,17 @@
     };
     document.getElementById('btn-sound').onclick = toggleAudio;
     document.getElementById('btn-spring-trap').onclick = springTrap;
+    document.getElementById('btn-confront-mona').onclick = takeMonaIntoCustody;
     document.getElementById('btn-back-club').onclick = () => {
       document.getElementById('final-trap-overlay').classList.add('hidden');
       document.querySelector('.stage-frame').classList.remove('final-trap');
       state.act = 3;
       syncUI();
     };
-    document.getElementById('btn-replay').onclick = resetGame;
+    document.getElementById('btn-replay').onclick = () => {
+      resetGame();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
     document.getElementById('btn-home').onclick = () => {
       playSfx('tap');
       resetGame();
