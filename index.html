@@ -984,7 +984,7 @@
   let jazzLoop = null;
 
   const VOICE_PROFILES = {
-    crowlumbo: { lang: 'en-US', gender: 'male', age: 'mature', pitch: 0.84, rate: 0.86 },
+    crowlumbo: { lang: 'en-US', gender: 'male', age: 'mature', pitch: 0.55, rate: 0.84 },
     barnaby: { lang: 'en-GB', gender: 'male', pitch: 1.08, rate: 1.02 },
     vinnie: { lang: 'en-US', gender: 'male', pitch: 0.9, rate: 0.98 },
     mona: { lang: 'en-GB', gender: 'female', pitch: 1.07, rate: 0.94 }
@@ -992,8 +992,8 @@
 
   const NATURAL_VOICE = /natural|neural|premium|enhanced|online|hd/i;
   const MATURE_MALE_VOICE = /\b(david|mark|roger|fred|george|arthur|thomas|john|william)\b/i;
-  const MALE_VOICE = /\b(male|alex|andrew|aaron|arthur|brian|christopher|daniel|david|fred|george|guy|james|liam|mark|matthew|michael|oliver|ryan|thomas)\b/i;
-  const FEMALE_VOICE = /\b(female|aria|ava|jenny|karen|samantha|susan|victoria|zira)\b/i;
+  const MALE_VOICE = /\b(male|alex|andrew|aaron|arthur|brian|christopher|daniel|david|edward|fred|george|guy|james|liam|mark|matthew|michael|oliver|roger|ryan|thomas|william)\b/i;
+  const FEMALE_VOICE = /\b(female|woman|aria|ava|emma|hazel|jenny|karen|laura|nancy|olivia|samantha|susan|victoria|zira|google us english)\b/i;
 
   function speechAvailable() {
     return typeof window.speechSynthesis?.speak === 'function'
@@ -1010,10 +1010,10 @@
         const lang = voice.lang.toLowerCase();
         let score = lang === profile.lang.toLowerCase() ? 100 : 20;
         if (NATURAL_VOICE.test(name)) score += 30;
-        if (profile.gender === 'male' && MALE_VOICE.test(name)) score += 35;
-        if (profile.gender === 'female' && FEMALE_VOICE.test(name)) score += 35;
-        if (profile.gender === 'male' && FEMALE_VOICE.test(name)) score -= 35;
-        if (profile.gender === 'female' && MALE_VOICE.test(name)) score -= 35;
+        if (profile.gender === 'male' && MALE_VOICE.test(name)) score += 100;
+        if (profile.gender === 'female' && FEMALE_VOICE.test(name)) score += 100;
+        if (profile.gender === 'male' && FEMALE_VOICE.test(name)) score -= 100;
+        if (profile.gender === 'female' && MALE_VOICE.test(name)) score -= 100;
         if (profile.age === 'mature' && MATURE_MALE_VOICE.test(name)) score += 60;
         if (!voice.localService) score += 5;
         return { voice, score };
@@ -1045,6 +1045,8 @@
     if (!state.voice) return;
 
     const voices = window.speechSynthesis.getVoices();
+    const crowlumboVoice = chooseSpeechVoice(voices, VOICE_PROFILES.crowlumbo);
+    document.getElementById('btn-voice').title = `Character voices: on. Crowlumbo voice: ${crowlumboVoice?.name || 'deep American English fallback'}.`;
     lines.forEach(({ speaker, text }) => {
       const profile = VOICE_PROFILES[speaker] || VOICE_PROFILES.crowlumbo;
       const voice = chooseSpeechVoice(voices, profile);
