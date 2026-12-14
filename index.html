@@ -72,6 +72,23 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .brand-lockup:hover .brand-title {
+    color: #ffe6a3;
+  }
+
+  .brand-lockup:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 4px;
   }
 
   .shield-icon {
@@ -615,7 +632,7 @@
 <div class="game-shell">
   <!-- Header -->
   <div class="top-header">
-    <div class="brand-lockup">
+    <button class="brand-lockup" id="btn-home" type="button" aria-label="Restart investigation from the rooftop" title="Restart investigation">
       <div class="shield-icon" aria-hidden="true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
@@ -623,7 +640,7 @@
         </svg>
       </div>
       <span class="brand-title">CROWLUMBO</span>
-    </div>
+    </button>
 
     <div class="act-stepper">
       <div class="act-pill active" id="step-1">1.<br>Rooftop</div>
@@ -2055,6 +2072,11 @@
       syncUI();
     };
     document.getElementById('btn-replay').onclick = resetGame;
+    document.getElementById('btn-home').onclick = () => {
+      playSfx('tap');
+      resetGame();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
 
     document.querySelectorAll('.suspect-chip').forEach((chip) => {
       chip.onclick = () => {
