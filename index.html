@@ -984,15 +984,39 @@
   let jazzLoop = null;
 
   const VOICE_PROFILES = {
-    crowlumbo: { pitch: 0.82, rate: 0.94 },
-    barnaby: { pitch: 1.18, rate: 1.05 },
-    vinnie: { pitch: 0.76, rate: 1.02 },
-    mona: { pitch: 1.12, rate: 0.91 }
+    crowlumbo: { lang: 'en-US', gender: 'male', pitch: 0.9, rate: 0.9 },
+    barnaby: { lang: 'en-GB', gender: 'male', pitch: 1.08, rate: 1.02 },
+    vinnie: { lang: 'en-US', gender: 'male', pitch: 0.9, rate: 0.98 },
+    mona: { lang: 'en-GB', gender: 'female', pitch: 1.07, rate: 0.94 }
   };
+
+  const NATURAL_VOICE = /natural|neural|premium|enhanced|online|hd/i;
+  const MALE_VOICE = /\b(male|alex|andrew|aaron|arthur|brian|christopher|daniel|david|fred|george|guy|james|liam|mark|matthew|michael|oliver|ryan|thomas)\b/i;
+  const FEMALE_VOICE = /\b(female|aria|ava|jenny|karen|samantha|susan|victoria|zira)\b/i;
 
   function speechAvailable() {
     return typeof window.speechSynthesis?.speak === 'function'
       && typeof window.SpeechSynthesisUtterance === 'function';
+  }
+
+  function chooseSpeechVoice(voices, profile) {
+    const englishVoices = voices.filter((voice) => voice.lang?.toLowerCase().startsWith('en'));
+    if (!englishVoices.length) return null;
+
+    return englishVoices
+      .map((voice) => {
+        const name = voice.name || '';
+        const lang = voice.lang.toLowerCase();
+        let score = lang === profile.lang.toLowerCase() ? 100 : 20;
+        if (NATURAL_VOICE.test(name)) score += 45;
+        if (profile.gender === 'male' && MALE_VOICE.test(name)) score += 35;
+        if (profile.gender === 'female' && FEMALE_VOICE.test(name)) score += 35;
+        if (profile.gender === 'male' && FEMALE_VOICE.test(name)) score -= 35;
+        if (profile.gender === 'female' && MALE_VOICE.test(name)) score -= 35;
+        if (!voice.localService) score += 5;
+        return { voice, score };
+      })
+      .sort((a, b) => b.score - a.score)[0].voice;
   }
 
   function syncVoiceButton() {
@@ -1014,14 +1038,12 @@
     if (!state.voice) return;
 
     const voices = window.speechSynthesis.getVoices();
-    const englishVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith('en-gb'))
-      || voices.find((voice) => voice.lang.toLowerCase().startsWith('en'))
-      || null;
     lines.forEach(({ speaker, text }) => {
       const profile = VOICE_PROFILES[speaker] || VOICE_PROFILES.crowlumbo;
+      const voice = chooseSpeechVoice(voices, profile);
       const utterance = new window.SpeechSynthesisUtterance(text);
-      utterance.lang = englishVoice?.lang || 'en-GB';
-      if (englishVoice) utterance.voice = englishVoice;
+      utterance.lang = voice?.lang || profile.lang;
+      if (voice) utterance.voice = voice;
       utterance.rate = profile.rate;
       utterance.pitch = profile.pitch;
       utterance.volume = 0.9;
