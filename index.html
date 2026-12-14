@@ -232,7 +232,13 @@
     height: 100%;
     display: block;
     cursor: crosshair;
+    touch-action: none;
     image-rendering: auto;
+  }
+
+  canvas#scene:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: -4px;
   }
 
   /* Title Overlay Inside Stage */
@@ -532,6 +538,60 @@
     margin-top: 2px;
   }
 
+  .touch-controls {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 5px;
+  }
+
+  .move-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 40px);
+    grid-template-rows: repeat(2, 40px);
+    gap: 3px;
+  }
+
+  .move-pad button {
+    min-width: 40px;
+    min-height: 40px;
+    border: 1px solid var(--border-gold);
+    border-radius: 7px;
+    background: #211a12;
+    color: var(--gold-bright);
+    font: 700 15px 'Courier Prime', monospace;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .move-pad button:focus-visible,
+  .btn-inspect:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+
+  .move-pad [data-dir="up"] { grid-column: 2; grid-row: 1; }
+  .move-pad [data-dir="left"] { grid-column: 1; grid-row: 2; }
+  .move-pad [data-dir="down"] { grid-column: 2; grid-row: 2; }
+  .move-pad [data-dir="right"] { grid-column: 3; grid-row: 2; }
+
+  .btn-inspect {
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid var(--gold-dark);
+    border-radius: 9px;
+    background: #211a12;
+    color: var(--muted);
+    font: 700 11px 'Courier Prime', monospace;
+  }
+
+  .btn-inspect.ready {
+    border-color: #fae09e;
+    background: linear-gradient(180deg, #f3cd74 0%, #c89a45 100%);
+    color: #17120b;
+  }
+
   .btn-choice {
     background: #1e1812;
     border: 1px solid var(--border-gold);
@@ -615,6 +675,7 @@
     .action-buttons { gap: 5px; }
     .btn-choice { min-height: 38px; }
     .key-hint { display: none; }
+    .touch-controls.visible { display: flex; }
   }
 
   @media (max-width: 430px) {
@@ -625,6 +686,8 @@
     .suspect-strip { gap: 4px; }
     .suspect-chip { font-size: 10px; padding: 5px 6px; }
     .overlay-copy { font-size: 12px; }
+    .touch-controls { flex-wrap: wrap; justify-content: center; width: 100%; }
+    .btn-inspect { flex: 1 1 100%; }
   }
 </style>
 </head>
@@ -658,7 +721,7 @@
 
   <!-- Main Stage -->
   <div class="stage-frame">
-    <canvas id="scene" aria-label="Illustrated rooftop crime scene. Move the spotlight and click glowing evidence."></canvas>
+    <canvas id="scene" tabindex="0" aria-label="Crowlumbo's scene. Use WASD or the arrow keys to move, then inspect glowing clues up close."></canvas>
 
     <!-- Suspect Tabs for Act 2 -->
     <div class="suspect-strip" id="suspect-strip">
@@ -707,7 +770,7 @@
       <button class="btn-choice" id="btn-close-dossier" style="padding:2px 8px;">Close ✕</button>
     </div>
     <div class="dossier-grid" id="dossier-grid">
-      <div style="font-size:12px;color:var(--muted);">No clues collected yet. Sweep your beam over the rooftop markers.</div>
+      <div style="font-size:12px;color:var(--muted);">No clues collected yet. Walk up to the glowing rooftop markers to inspect them.</div>
     </div>
   </div>
 
@@ -720,12 +783,21 @@
     <div class="dialogue-body">
       <div class="dialogue-meta">
         <span class="scene-heading" id="scene-heading">ROOFTOP INVESTIGATION</span>
-        <span class="key-hint">[Space / Click]</span>
+        <span class="key-hint">[WASD / Arrows · F: inspect · Click: walk]</span>
       </div>
       <div class="dialogue-copy" id="dialogue-copy">
-        Sweep your beam across the rooftop and click the 4 glowing clues.
+        Move Crowlumbo with WASD, the arrow keys, or the mobile pad. Walk to each glowing clue and press F or Inspect.
       </div>
       <div class="action-buttons" id="action-buttons"></div>
+      <div class="touch-controls" id="touch-controls" aria-label="Movement and investigation controls">
+        <div class="move-pad" aria-label="Move Crowlumbo">
+          <button type="button" data-dir="up" aria-label="Move up">↑</button>
+          <button type="button" data-dir="left" aria-label="Move left">←</button>
+          <button type="button" data-dir="down" aria-label="Move down">↓</button>
+          <button type="button" data-dir="right" aria-label="Move right">→</button>
+        </div>
+        <button type="button" class="btn-inspect" id="btn-inspect" disabled>Walk to a clue</button>
+      </div>
     </div>
   </div>
 </div>
@@ -847,7 +919,7 @@
     speaker: 'crowlumbo',
     speakerTag: 'CROWLUMBO',
     heading: 'ROOFTOP INVESTIGATION',
-    fullText: 'Sweep your beam across the rooftop and click the 4 glowing clues.',
+    fullText: 'Move Crowlumbo with WASD, the arrow keys, or the mobile pad. Click or tap a glowing clue to walk over, then press F or Inspect to collect it.',
     shown: 999,
     choices: [],
     dossierOpen: false,
@@ -855,6 +927,11 @@
     mx: 0.5,
     my: 0.5,
     hoveredClue: null,
+    player: { x: 0.15, y: 0.74 },
+    moveInput: { up: false, down: false, left: false, right: false },
+    moveTarget: null,
+    nearbyClue: null,
+    lastFrame: 0,
     pickSuspect: 'mona',
     pickClue: 'manifest',
     time: 0
@@ -1035,9 +1112,23 @@
     }
 
     document.getElementById('suspect-strip').classList.toggle('visible', state.started && state.act === 2);
+    document.getElementById('touch-controls').classList.toggle('visible', state.started && [1, 3].includes(state.act));
+    document.querySelector('.key-hint').textContent = [1, 3].includes(state.act)
+      ? '[WASD / Arrows · F: inspect · Click: walk]'
+      : '[Space / Click]';
+    updateInspectButton();
     document.querySelectorAll('.suspect-chip').forEach((chip) => {
       chip.classList.toggle('active', chip.dataset.id === state.suspect);
     });
+  }
+
+  function updateInspectButton() {
+    const button = document.getElementById('btn-inspect');
+    if (!button) return;
+    const clue = activeClues().find((item) => item.id === state.nearbyClue);
+    button.disabled = !clue;
+    button.classList.toggle('ready', Boolean(clue));
+    button.textContent = clue ? `Inspect ${clue.code}` : 'Walk to a clue';
   }
 
   function syncDossier() {
@@ -1478,8 +1569,8 @@
       ctx.restore();
     });
 
-    const lightX = w * 0.15 + 64 * (h / 340);
-    const lightY = h * 0.74 - 58 * (h / 340);
+    const lightX = state.player.x * w + 64 * (h / 340);
+    const lightY = state.player.y * h - 58 * (h / 340);
     ctx.save();
     ctx.globalAlpha = 0.25;
     ctx.fillStyle = '#f5cf76';
@@ -1492,7 +1583,7 @@
     ctx.restore();
 
     ctx.save();
-    ctx.translate(w * 0.15, h * 0.74);
+    ctx.translate(state.player.x * w, state.player.y * h);
     drawCharacter(ctx, 'crowlumbo', h / 340);
     ctx.restore();
 
@@ -1745,9 +1836,9 @@
       ctx.restore();
     });
 
-    const characterX = finalMoment ? w * 0.24 : w * 0.14;
+    const characterX = finalMoment ? w * 0.24 : state.player.x * w;
     ctx.save();
-    ctx.translate(characterX, h * 0.74);
+    ctx.translate(characterX, finalMoment ? h * 0.74 : state.player.y * h);
     drawCharacter(ctx, 'crowlumbo', h / 340);
     ctx.restore();
 
@@ -1792,7 +1883,71 @@
     }
   }
 
-  function drawScene() {
+  function activeClues() {
+    return state.act === 1 ? CLUES : state.act === 3 ? HARBOR_CLUES : [];
+  }
+
+  function updateMovement(timestamp, width, height) {
+    const elapsed = state.lastFrame ? Math.min((timestamp - state.lastFrame) / 1000, 0.05) : 0;
+    state.lastFrame = timestamp;
+    if (![1, 3].includes(state.act) || !state.started) {
+      if (state.nearbyClue !== null) {
+        state.nearbyClue = null;
+        updateInspectButton();
+      }
+      state.moveTarget = null;
+      return;
+    }
+
+    const input = state.moveInput;
+    const horizontal = Number(input.right) - Number(input.left);
+    const vertical = Number(input.down) - Number(input.up);
+    const magnitude = Math.hypot(horizontal, vertical);
+    const speed = 180;
+    if (magnitude > 0) {
+      state.player.x += (horizontal / magnitude) * speed * elapsed / width;
+      state.player.y += (vertical / magnitude) * speed * elapsed / height;
+      state.moveTarget = null;
+    } else if (state.moveTarget) {
+      const dx = (state.moveTarget.x - state.player.x) * width;
+      const dy = (state.moveTarget.y - state.player.y) * height;
+      const distance = Math.hypot(dx, dy);
+      const step = speed * elapsed;
+      if (distance <= step || distance < 1) {
+        state.player.x = state.moveTarget.x;
+        state.player.y = state.moveTarget.y;
+        state.moveTarget = null;
+      } else {
+        state.player.x += dx / distance * step / width;
+        state.player.y += dy / distance * step / height;
+      }
+    }
+
+    state.player.x = Math.max(0.055, Math.min(0.945, state.player.x));
+    state.player.y = Math.max(0.49, Math.min(0.88, state.player.y));
+    const previousClue = state.nearbyClue;
+    state.nearbyClue = activeClues().find((clue) => {
+      if (state.found.includes(clue.id)) return false;
+      const dx = (clue.nx - state.player.x) * width;
+      const dy = (clue.ny - state.player.y) * height;
+      return Math.hypot(dx, dy) <= Math.max(34, height * 0.12);
+    })?.id || null;
+    if (state.nearbyClue !== previousClue) updateInspectButton();
+  }
+
+  function walkToClue(clue) {
+    const offset = clue.nx > 0.78 ? 0.055 : -0.055;
+    state.moveTarget = {
+      x: Math.max(0.055, Math.min(0.945, clue.nx + offset)),
+      y: Math.max(0.49, Math.min(0.88, clue.ny + 0.045))
+    };
+  }
+
+  function inspectNearbyClue() {
+    if (state.nearbyClue) collectClue(state.nearbyClue);
+  }
+
+  function drawScene(timestamp = 0) {
     const canvas = document.getElementById('scene');
     const ctx = canvas.getContext('2d');
     const rect = canvas.getBoundingClientRect();
@@ -1807,15 +1962,16 @@
     const w = rect.width;
     const h = rect.height;
     state.time += 0.016;
+    updateMovement(timestamp, w, h);
 
     if (state.act === 1) drawRooftop(ctx, w, h);
     else if (state.act === 2) drawSpeakeasy(ctx, w, h);
     else if (state.act === 3) drawHarbor(ctx, w, h);
     else drawHarbor(ctx, w, h, true);
 
-    const activeClues = state.act === 1 ? CLUES : state.act === 3 ? HARBOR_CLUES : [];
-    if (state.started && activeClues.length) {
-      activeClues.forEach((clue) => {
+    const clues = activeClues();
+    if (state.started && clues.length) {
+      clues.forEach((clue) => {
         if (state.found.includes(clue.id)) return;
         const x = clue.nx * w;
         const y = clue.ny * h;
@@ -1840,7 +1996,7 @@
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
 
-    if (state.hoveredClue) {
+    if (state.hoveredClue && !state.nearbyClue) {
       ctx.fillStyle = 'rgba(10,8,6,.88)';
       ctx.strokeStyle = '#d9ae5b';
       ctx.lineWidth = 1;
@@ -1851,7 +2007,7 @@
       ctx.stroke();
       ctx.fillStyle = '#f5cf76';
       ctx.font = '12px Courier Prime, monospace';
-      ctx.fillText('Click to examine', labelX + 10, labelY - 9);
+      ctx.fillText('Click to walk over', labelX + 10, labelY - 9);
     }
 
     requestAnimationFrame(drawScene);
@@ -1863,6 +2019,8 @@
     const clue = clueSet.find((c) => c.id === clueId);
     if (!clue) return;
     state.found.push(clueId);
+    state.nearbyClue = null;
+    state.moveTarget = null;
     playSfx('clue');
     stamp(`${clue.code} LOGGED`);
     syncUI();
@@ -1900,12 +2058,15 @@
 
   function enterHarbor() {
     state.act = 3;
+    state.player = { x: 0.14, y: 0.74 };
+    state.nearbyClue = null;
+    state.moveTarget = null;
     playSfx('chapter');
     toggleDossier(false);
     syncUI();
     syncDossier();
     say('crowlumbo', 'CROWLUMBO', 'PIER 9 • THE LAST FERRY', 'Barnaby’s confession points to Pier 9. A 12:15 sailing is minutes away, and one crate is booked under Mona’s stage name. Find the manifest, the torn velvet, and the ferryman’s ticket before the ship leaves.', [
-      { label: 'Search the dock', cls: 'gold', fn: () => say('crowlumbo', 'CROWLUMBO', 'PIER 9 • THE LAST FERRY', 'Rain blurs the ink on the dock. Sweep your beam over the glowing marks and search every corner.') },
+      { label: 'Search the dock', cls: 'gold', fn: () => say('crowlumbo', 'CROWLUMBO', 'PIER 9 • THE LAST FERRY', 'Walk up to each glowing mark, then press F or Inspect to examine the evidence.') },
       { label: 'Review the dossier', fn: () => toggleDossier(true) }
     ]);
   }
@@ -2008,6 +2169,10 @@
     state.mistakes = 0;
     state.pickSuspect = 'mona';
     state.pickClue = 'manifest';
+    state.player = { x: 0.15, y: 0.74 };
+    state.moveInput = { up: false, down: false, left: false, right: false };
+    state.moveTarget = null;
+    state.nearbyClue = null;
     document.getElementById('end-overlay').classList.add('hidden');
     document.getElementById('final-trap-overlay').classList.add('hidden');
     document.querySelector('.stage-frame').classList.remove('final-trap');
@@ -2024,7 +2189,7 @@
     toggleDossier(false);
     syncUI();
     syncDossier();
-    say('crowlumbo', 'CROWLUMBO', 'ROOFTOP INVESTIGATION', 'Sweep your beam across the rooftop and click the 4 glowing clues.');
+    say('crowlumbo', 'CROWLUMBO', 'ROOFTOP INVESTIGATION', 'Move Crowlumbo with WASD, the arrow keys, or the mobile pad. Click or tap a glowing clue to walk over, then press F or Inspect to collect it.');
   }
 
   function setup() {
@@ -2090,9 +2255,9 @@
       state.mx = (event.clientX - rect.left) / rect.width;
       state.my = (event.clientY - rect.top) / rect.height;
       state.hoveredClue = null;
-      const activeClues = state.act === 1 ? CLUES : state.act === 3 ? HARBOR_CLUES : [];
-      if (state.started && activeClues.length) {
-        activeClues.forEach((clue) => {
+      const clues = activeClues();
+      if (state.started && clues.length) {
+        clues.forEach((clue) => {
           if (state.found.includes(clue.id)) return;
           const dx = state.mx - clue.nx;
           const dy = state.my - clue.ny;
@@ -2104,8 +2269,36 @@
     canvas.addEventListener('pointermove', updatePointer);
     canvas.addEventListener('pointerdown', updatePointer);
 
-    canvas.addEventListener('click', () => {
-      if (state.hoveredClue) collectClue(state.hoveredClue);
+    canvas.addEventListener('click', (event) => {
+      updatePointer(event);
+      if (!state.started || ![1, 3].includes(state.act)) return;
+      if (state.hoveredClue) {
+        const clue = activeClues().find((item) => item.id === state.hoveredClue);
+        if (clue && state.nearbyClue !== clue.id) walkToClue(clue);
+      } else {
+        state.moveTarget = {
+          x: Math.max(0.055, Math.min(0.945, state.mx)),
+          y: Math.max(0.49, Math.min(0.88, state.my))
+        };
+      }
+    });
+    canvas.addEventListener('pointerleave', () => { state.hoveredClue = null; });
+
+    document.getElementById('btn-inspect').addEventListener('click', inspectNearbyClue);
+    document.querySelectorAll('.move-pad [data-dir]').forEach((button) => {
+      const direction = button.dataset.dir;
+      const stop = (event) => {
+        event.preventDefault();
+        state.moveInput[direction] = false;
+      };
+      button.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        state.moveInput[direction] = true;
+        button.setPointerCapture(event.pointerId);
+      });
+      button.addEventListener('pointerup', stop);
+      button.addEventListener('pointercancel', stop);
+      button.addEventListener('lostpointercapture', stop);
     });
 
     document.getElementById('dialogue-card').addEventListener('click', () => {
@@ -2115,11 +2308,42 @@
     });
 
     document.addEventListener('keydown', (event) => {
+      const key = event.key.toLowerCase();
+      const directions = {
+        w: 'up', arrowup: 'up',
+        s: 'down', arrowdown: 'down',
+        a: 'left', arrowleft: 'left',
+        d: 'right', arrowright: 'right'
+      };
+      if (directions[key] && [1, 3].includes(state.act)) {
+        event.preventDefault();
+        state.moveInput[directions[key]] = true;
+      }
       if (event.code === 'Space') {
         event.preventDefault();
         if (state.shown < state.fullText.length) state.shown = state.fullText.length;
       }
-      if (event.key.toLowerCase() === 'e') toggleDossier();
+      if (key === 'f' || key === 'enter') {
+        if ([1, 3].includes(state.act)) {
+          event.preventDefault();
+          inspectNearbyClue();
+        }
+      }
+      if (key === 'e') toggleDossier();
+    });
+    document.addEventListener('keyup', (event) => {
+      const directions = {
+        w: 'up', arrowup: 'up',
+        s: 'down', arrowdown: 'down',
+        a: 'left', arrowleft: 'left',
+        d: 'right', arrowright: 'right'
+      };
+      if (directions[event.key.toLowerCase()]) {
+        state.moveInput[directions[event.key.toLowerCase()]] = false;
+      }
+    });
+    window.addEventListener('blur', () => {
+      state.moveInput = { up: false, down: false, left: false, right: false };
     });
 
     syncUI();

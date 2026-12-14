@@ -9,7 +9,7 @@ A noir detective game about a stolen jewel, a speakeasy full of suspects, and on
 3. Follow the trail to Pier 9 and search for the manifest, crimson velvet, and ferry ticket.
 4. Name the mastermind and choose the evidence that stops the midnight ferry.
 
-Move the spotlight and click or tap glowing clues. Open the dossier to review evidence; press `E` to toggle it, and press `Space` or click the dialogue panel to finish a line.
+Move Crowlumbo around the rooftop and Pier 9 with `WASD` or the arrow keys. Click or tap anywhere to walk there, or tap a glowing clue to approach it. When Crowlumbo is close, press `F` or use the on-screen **Inspect** button to collect it. On phones and tablets, use the directional pad. Open the dossier to review evidence; press `E` to toggle it, and press `Space` or click the dialogue panel to finish a line.
 
 Use the sound toggle for soft rain, slow noir chords, and subtle interaction cues.
 
