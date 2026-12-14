@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Crowlumbo: Case of the Missing Shiny</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap');
+
+  :root {
+    --bg-deep: #0b0907;
+    --panel-bg: #13100d;
+    --panel-card: #191510;
+    --border-gold: #4a3b24;
+    --gold: #d9ae5b;
+    --gold-bright: #f5cf76;
+    --gold-dark: #8a692d;
+    --cream: #f2ead9;
+    --muted: #9e9381;
+    --crimson: #b83232;
+    --crimson-bright: #ef4444;
+    --emerald: #34d399;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg-deep);
+    color: var(--cream);
+    font-family: 'Courier Prime', monospace;
+  }
+
+  .game-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Top Brand & Act Stepper Bar */
+  .top-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 4px;
+  }
+
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .shield-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1.5px solid var(--gold-dark);
+    background: radial-gradient(circle at 50% 30%, #261e14, #110d09);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold-bright);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  }
+
+  .brand-title {
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    font-size: 20px;
+    letter-spacing: 0.14em;
+    color: var(--gold-bright);
+  }
+
+  .act-stepper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    padding: 6px 10px;
+    flex: 1 1 340px;
+    justify-content: space-between;
+  }
+
+  .act-pill {
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.25;
+    color: var(--muted);
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+  }
+
+  .act-pill.active {
+    background: linear-gradient(180deg, #f3cd74 0%, #c89a45 100%);
+    color: #17120b;
+    box-shadow: 0 2px 10px rgba(217, 174, 91, 0.35);
+  }
+
+  .act-pill.done {
+    color: var(--gold-bright);
+    border-color: rgba(217, 174, 91, 0.35);
+  }
+
+  .count-chip {
+    background: #1e1913;
+    border: 1px solid var(--border-gold);
+    color: var(--gold-bright);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+
+  .utility-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-dossier {
+    background: linear-gradient(180deg, #f3cd74 0%, #c89a45 100%);
+    border: 1px solid #fae09e;
+    color: #17120b;
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  .btn-dossier:hover {
+    filter: brightness(1.06);
+  }
+
+  .btn-sound {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--border-gold);
+    background: var(--panel-card);
+    color: var(--gold-bright);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+  }
+
+  .btn-sound.off {
+    border-color: #6b2626;
+    color: #ef4444;
+  }
+
+  /* Main Stage Card */
+  .stage-frame {
+    position: relative;
+    width: 100%;
+    height: 330px;
+    background: #0d0b09;
+    border: 1px solid var(--border-gold);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(217, 174, 91, 0.14);
+  }
+
+  canvas#scene {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Title Overlay Inside Stage */
+  .stage-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, rgba(22, 18, 13, 0.88), rgba(10, 8, 6, 0.96));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 10;
+  }
+
+  .stage-overlay.hidden {
+    display: none;
+  }
+
+  .overlay-title {
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    font-size: clamp(26px, 5vw, 38px);
+    letter-spacing: 0.1em;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+
+  .overlay-sub {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: clamp(17px, 3.2vw, 22px);
+    color: var(--gold-bright);
+    margin-bottom: 14px;
+  }
+
+  .overlay-copy {
+    max-width: 480px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #dcd2c0;
+    margin-bottom: 20px;
+  }
+
+  .btn-begin {
+    background: linear-gradient(180deg, #f4cf76 0%, #c6963e 100%);
+    border: 1px solid #fbe3a5;
+    color: #17120b;
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 11px 26px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(217, 174, 91, 0.3);
+    transition: transform 0.15s ease;
+  }
+
+  .btn-begin:hover {
+    transform: translateY(-1px);
+  }
+
+  /* Suspect Bar inside Stage (Act 2) */
+  .suspect-strip {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    z-index: 6;
+  }
+
+  .suspect-strip.visible {
+    display: flex;
+  }
+
+  .suspect-chip {
+    background: rgba(18, 14, 10, 0.92);
+    border: 1px solid var(--border-gold);
+    color: var(--cream);
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .suspect-chip.active {
+    border-color: var(--gold-bright);
+    background: #2b2114;
+    color: var(--gold-bright);
+    font-weight: 700;
+  }
+
+  .chip-badge {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(217, 174, 91, 0.18);
+    color: var(--gold-bright);
+  }
+
+  .chip-badge.cracked {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+  }
+
+  /* Stamp Alert */
+  .stamp-banner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-7deg) scale(0.8);
+    border: 3px solid var(--crimson-bright);
+    background: rgba(15, 10, 8, 0.9);
+    color: var(--crimson-bright);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 0.1em;
+    padding: 6px 16px;
+    border-radius: 6px;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 12;
+    transition: all 0.2s ease;
+  }
+
+  .stamp-banner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-7deg) scale(1);
+  }
+
+  /* Dossier Drawer */
+  .dossier-drawer {
+    background: var(--panel-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 12px;
+    padding: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .dossier-drawer.open {
+    display: flex;
+  }
+
+  .dossier-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(217, 174, 91, 0.2);
+    padding-bottom: 6px;
+  }
+
+  .dossier-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+  }
+
+  .clue-item {
+    background: #120f0b;
+    border: 1px solid #3c301e;
+    border-left: 3px solid var(--gold);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .clue-item.presentable {
+    cursor: pointer;
+    border-left-color: var(--crimson-bright);
+  }
+
+  .clue-item.presentable:hover {
+    background: #211912;
+    border-color: var(--gold-bright);
+  }
+
+  .clue-item-title {
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin-bottom: 3px;
+  }
+
+  .clue-item-desc {
+    color: #cfc5b4;
+    line-height: 1.35;
+    font-size: 11.5px;
+  }
+
+  .present-tag {
+    display: inline-block;
+    margin-top: 5px;
+    background: var(--crimson);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* Bottom Dialogue Card (Matches Screenshot) */
+  .dialogue-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-gold);
+    border-radius: 12px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    gap: 12px;
+    align-items: start;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  }
+
+  .portrait-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  canvas#portrait {
+    width: 74px;
+    height: 74px;
+    border-radius: 8px;
+    border: 1px solid var(--border-gold);
+    background: #17130f;
+  }
+
+  .portrait-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--gold-bright);
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .dialogue-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .dialogue-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+  }
+
+  .scene-heading {
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--gold-bright);
+    text-transform: uppercase;
+  }
+
+  .key-hint {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .dialogue-copy {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--cream);
+    min-height: 42px;
+  }
+
+  .action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 2px;
+  }
+
+  .btn-choice {
+    background: #1e1812;
+    border: 1px solid var(--border-gold);
+    color: var(--cream);
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-choice:hover {
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+  }
+
+  .btn-choice.gold {
+    background: linear-gradient(180deg, #f3cd74 0%, #c89a45 100%);
+    color: #17120b;
+    font-weight: 700;
+    border-color: #fae09e;
+  }
+
+  .btn-choice.red {
+    background: #5c1919;
+    border-color: #ef4444;
+    color: #ffe4e6;
+    font-weight: 700;
+  }
+
+  /* Act 3 Accusation Choices */
+  .accuse-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 520px;
+    text-align: left;
+    margin-bottom: 12px;
+  }
+
+  .accuse-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .pick-btn {
+    background: #1a150f;
+    border: 1px solid var(--border-gold);
+    color: var(--cream);
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    padding: 8px 6px;
+    border-radius: 7px;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .pick-btn.selected {
+    border-color: var(--gold-bright);
+    background: #2e2315;
+    color: var(--gold-bright);
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="game-shell">
+  <!-- Header -->
+  <div class="top-header">
+    <div class="brand-lockup">
+      <div class="shield-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+          <path d="M9 12h6M12 9v6"/>
+        </svg>
+      </div>
+      <span class="brand-title">CROWLUMBO</span>
+    </div>
+
+    <div class="act-stepper">
+      <div class="act-pill active" id="step-1">1.<br>Rooftop</div>
+      <div class="act-pill" id="step-2">2.<br>Speakeasy</div>
+      <div class="count-chip" id="clue-counter">0/4</div>
+      <div class="act-pill" id="step-3">3. "One More<br>Thing..."</div>
+    </div>
+
+    <div class="utility-row">
+      <button class="btn-dossier" id="btn-dossier">📒 Dossier 0/4</button>
+      <button class="btn-sound off" id="btn-sound" title="Toggle Rain & Jazz Audio">🔇</button>
+    </div>
+  </div>
+
+  <!-- Main Stage -->
+  <div class="stage-frame">
+    <canvas id="scene"></canvas>
+
+    <!-- Suspect Tabs for Act 2 -->
+    <div class="suspect-strip" id="suspect-strip">
+      <button class="suspect-chip active" data-id="barnaby">Barnaby Magpie <span class="chip-badge" id="badge-barnaby">Alibi</span></button>
+      <button class="suspect-chip" data-id="vinnie">Slick Vinnie <span class="chip-badge" id="badge-vinnie">Alibi</span></button>
+      <button class="suspect-chip" data-id="mona">Madame Mona <span class="chip-badge" id="badge-mona">Alibi</span></button>
+    </div>
+
+    <div class="stamp-banner" id="stamp-banner">CLUE LOGGED</div>
+
+    <!-- Start Overlay -->
+    <div class="stage-overlay" id="start-overlay">
+      <div class="overlay-title">CROWLUMBO</div>
+      <div class="overlay-sub">Case of the Missing Shiny</div>
+      <p class="overlay-copy">
+        The <em>Star of Ravenhurst</em> vanished from a rain-lashed rooftop. Find the clues, break a suspect’s alibi, and spring a "just one more thing..." trap.
+      </p>
+      <button class="btn-begin" id="btn-begin">Begin Investigation</button>
+    </div>
+
+    <!-- Act 3 Final Trap Overlay -->
+    <div class="stage-overlay hidden" id="act3-overlay">
+      <div class="overlay-sub" style="margin-bottom:6px;">"Oh, just one more thing..."</div>
+      <p class="overlay-copy" style="margin-bottom:10px;">
+        Crowlumbo pauses at the speakeasy door. Pick the mastermind and the exhibit that seals the arrest:
+      </p>
+      <div class="accuse-box">
+        <div style="font-size:11px;color:var(--gold);text-transform:uppercase;">Mastermind</div>
+        <div class="accuse-row" id="suspect-picks">
+          <button class="pick-btn" data-val="barnaby">Barnaby Magpie</button>
+          <button class="pick-btn" data-val="vinnie">Slick Vinnie</button>
+          <button class="pick-btn selected" data-val="mona">Madame Mona</button>
+        </div>
+        <div style="font-size:11px;color:var(--gold);text-transform:uppercase;margin-top:4px;">Decisive Evidence</div>
+        <div class="accuse-row" style="grid-template-columns:repeat(2,1fr);" id="clue-picks"></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-begin" id="btn-spring-trap">Spring the Trap</button>
+        <button class="btn-choice" id="btn-back-club">Back</button>
+      </div>
+    </div>
+
+    <!-- Ending Overlay -->
+    <div class="stage-overlay hidden" id="end-overlay">
+      <div class="overlay-title" id="end-title" style="font-size:28px;">CASE CLOSED</div>
+      <div class="overlay-sub" id="end-sub">The Owl Dropped Her Pearls</div>
+      <p class="overlay-copy" id="end-copy"></p>
+      <button class="btn-begin" id="btn-replay">Investigate Again</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Dossier Drawer -->
+  <div class="dossier-drawer" id="dossier-drawer">
+    <div class="dossier-head">
+      <span id="dossier-title">Evidence Dossier (Click clues to inspect)</span>
+      <button class="btn-choice" id="btn-close-dossier" style="padding:2px 8px;">Close ✕</button>
+    </div>
+    <div class="dossier-grid" id="dossier-grid">
+      <div style="font-size:12px;color:var(--muted);">No clues collected yet. Sweep your beam over the rooftop markers.</div>
+    </div>
+  </div>
+
+  <!-- Dialogue Console -->
+  <div class="dialogue-card" id="dialogue-card">
+    <div class="portrait-col">
+      <canvas id="portrait" width="96" height="96"></canvas>
+      <div class="portrait-tag" id="portrait-name">CROWLUMBO</div>
+    </div>
+    <div class="dialogue-body">
+      <div class="dialogue-meta">
+        <span class="scene-heading" id="scene-heading">ROOFTOP CRIME SCENE</span>
+        <span class="key-hint">[Space / Click]</span>
+      </div>
+      <div class="dialogue-copy" id="dialogue-copy">
+        Back on the rain-slicked roof. Sweep your beam over any remaining clues.
+      </div>
+      <div class="action-buttons" id="action-buttons"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CLUES = [
+    {
+      id: 'feather',
+      code: 'Exhibit A',
+      title: 'Iridescent Magpie Feather',
+      desc: 'Caught on the skylight latch—silver-blue plumage dusted with pearl stage powder.',
+      nx: 0.24,
+      ny: 0.56
+    },
+    {
+      id: 'mud',
+      code: 'Exhibit B',
+      title: 'Harbor Silt Footprints',
+      desc: 'Fresh Pier 9 dock mud leading straight from the fire escape to the parapet.',
+      nx: 0.43,
+      ny: 0.72
+    },
+    {
+      id: 'smoke',
+      code: 'Exhibit C',
+      title: 'Clove Cigarette Butt',
+      desc: 'Still warm beside the air vent. Hand-rolled imported clove tobacco.',
+      nx: 0.63,
+      ny: 0.60
+    },
+    {
+      id: 'lock',
+      code: 'Exhibit D',
+      title: 'Scratched Brass Lockplate',
+      desc: 'Delicate curved talon marks paired with a smudge of crimson stage lipstick inside the dial.',
+      nx: 0.81,
+      ny: 0.50
+    }
+  ];
+
+  const SUSPECTS = {
+    barnaby: {
+      name: 'Barnaby Magpie',
+      tag: 'BARNABY',
+      intro: '"Keep your beak out of my gin, Crowlumbo! I haven’t been near Ravenhurst Penthouse all night!"',
+      q1: 'Ask about his whereabouts',
+      r1: '"I’ve been right here at The Gilded Perch since sundown! My wings ache when it rains."',
+      q2: 'Ask about Pier 9',
+      r2: '"The docks? Never go near ’em—ruins my patent-leather spats!"',
+      valid: ['feather', 'mud'],
+      crack: '"Gah! Okay, okay! Mona paid me fifty bucks to fly the Star of Ravenhurst down to Pier 9—I dropped a feather on the roof, but I didn’t crack that safe!"',
+      done: '"I already confessed! Mona handed me the diamond right outside the penthouse skylight!"',
+      wrong: '"That proves nothing, Lieutenant. You’re pecking at shadows."'
+    },
+    vinnie: {
+      name: 'Slick Vinnie',
+      tag: 'VINNIE',
+      intro: '"Easy with the trench coat, Detective. I’m just a humble watch-rat guarding the back alley."',
+      q1: 'Ask who used the stairs',
+      r1: '"Nobody came or went all night, boss. Quiet as a tomb."',
+      q2: 'Ask what he smokes',
+      r2: '"Strict sawdust brand, Lieutenant. Never touch fancy imported smokes."',
+      valid: ['smoke'],
+      crack: '"Alright, put the stub away! I was lookout by the roof vent! Mona paid me to whistle if a patrol flew by while she worked the safe!"',
+      done: '"Don’t look at me—I just smoked cloves while Mona cracked the tumbler!"',
+      wrong: '"Never seen that before in my life, pal."'
+    },
+    mona: {
+      name: 'Madame Mona',
+      tag: 'MONA',
+      intro: '"Darling Crowlumbo... how dreary to bring police business into my booth after the midnight set."',
+      q1: 'Ask about her midnight set',
+      r1: '"I sang three encores and went straight to my dressing room to touch up my crimson lipstick."',
+      q2: 'Ask about the penthouse safe',
+      r2: '"A lady’s talons are far too delicate for vulgar safecracking, Detective."',
+      valid: ['lock', 'feather'],
+      crack: '"*Hiss!* That brass lockplate... you actually found the lipstick smudge?! That still doesn’t prove I have the diamond!"',
+      done: '"Circumstantial smears, Lieutenant! You can’t prove I orchestrated the heist!"',
+      wrong: '"How terribly droll, Detective, but that has nothing to do with me."'
+    }
+  };
+
+  const state = {
+    started: false,
+    act: 1,
+    found: [],
+    suspect: 'barnaby',
+    cracked: { barnaby: false, vinnie: false, mona: false },
+    mistakes: 0,
+    speaker: 'crowlumbo',
+    speakerTag: 'CROWLUMBO',
+    heading: 'ROOFTOP CRIME SCENE',
+    fullText: 'Back on the rain-slicked roof. Sweep your beam over any remaining clues.',
+    shown: 999,
+    choices: [],
+    dossierOpen: false,
+    sound: false,
+    mx: 0.5,
+    my: 0.5,
+    hoveredClue: null,
+    pickSuspect: 'mona',
+    pickClue: 'lock',
+    time: 0
+  };
+
+  /* Simple Web Audio Rain & Bass */
+  let audioCtx = null;
+  let rainGain = null;
+  let jazzLoop = null;
+  function toggleAudio() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.2;
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1000;
+      rainGain = audioCtx.createGain();
+      rainGain.gain.value = 0;
+      src.connect(filter);
+      filter.connect(rainGain);
+      rainGain.connect(audioCtx.destination);
+      src.start();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    state.sound = !state.sound;
+    rainGain.gain.setTargetAtTime(state.sound ? 0.08 : 0, audioCtx.currentTime, 0.2);
+
+    const btn = document.getElementById('btn-sound');
+    btn.textContent = state.sound ? '🔊' : '🔇';
+    btn.classList.toggle('off', !state.sound);
+
+    if (state.sound && !jazzLoop) {
+      const notes = [110, 130.8, 146.8, 164.8, 130.8, 98];
+      let step = 0;
+      jazzLoop = setInterval(() => {
+        if (!state.sound) return;
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(notes[step % notes.length], now);
+        g.gain.setValueAtTime(0.05, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now);
+        o.stop(now + 0.58);
+        step++;
+      }, 680);
+    }
+  }
+
+  function stamp(msg) {
+    const el = document.getElementById('stamp-banner');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 1150);
+  }
+
+  function say(speaker, tag, heading, text, choices = []) {
+    state.speaker = speaker;
+    state.speakerTag = tag;
+    state.heading = heading;
+    state.fullText = text;
+    state.shown = 0;
+    state.choices = choices;
+
+    document.getElementById('portrait-name').textContent = tag;
+    document.getElementById('scene-heading').textContent = heading;
+    document.getElementById('dialogue-copy').textContent = '';
+
+    const box = document.getElementById('action-buttons');
+    box.innerHTML = '';
+    choices.forEach((c) => {
+      const b = document.createElement('button');
+      b.className = 'btn-choice' + (c.cls ? ' ' + c.cls : '');
+      b.textContent = c.label;
+      b.onclick = (e) => {
+        e.stopPropagation();
+        c.fn();
+      };
+      box.appendChild(b);
+    });
+    drawPortrait();
+  }
+
+  function syncUI() {
+    document.getElementById('clue-counter').textContent = `${state.found.length}/4`;
+    document.getElementById('btn-dossier').textContent = `📒 Dossier ${state.found.length}/4`;
+
+    document.getElementById('step-1').className
