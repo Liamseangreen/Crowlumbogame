@@ -13,4 +13,6 @@ Move Crowlumbo around the rooftop and Pier 9 with `WASD` or the arrow keys. Clic
 
 Use the sound toggle for soft rain, slow noir chords, and subtle interaction cues.
 
+Character dialogue is spoken with your browser’s built-in speech voices. Use the **Voice On/Off** button to control it; available voices and their sound vary by device.
+
 The game runs directly in a browser from `index.html`.

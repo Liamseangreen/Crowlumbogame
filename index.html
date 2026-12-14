@@ -209,6 +209,28 @@
     color: #ef4444;
   }
 
+  .btn-voice {
+    min-width: 68px;
+    height: 34px;
+    padding: 0 7px;
+    border-radius: 8px;
+    border: 1px solid var(--border-gold);
+    background: var(--panel-card);
+    color: var(--muted);
+    font: 700 10px 'Courier Prime', monospace;
+    cursor: pointer;
+  }
+
+  .btn-voice.on {
+    border-color: var(--gold-dark);
+    color: var(--gold-bright);
+  }
+
+  .btn-voice:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+
   /* Main Stage Card */
   .stage-frame {
     position: relative;
@@ -715,6 +737,7 @@
 
     <div class="utility-row">
       <button class="btn-dossier" id="btn-dossier">📒 Dossier 0/4</button>
+      <button class="btn-voice on" id="btn-voice" type="button" aria-label="Turn character voices off" aria-pressed="true" title="Character voices: on">Voice On</button>
       <button class="btn-sound off" id="btn-sound" title="Toggle rain, noir music, and sound effects" aria-label="Toggle audio" aria-pressed="false">🔇</button>
     </div>
   </div>
@@ -757,12 +780,14 @@
     <div class="stage-overlay hidden" id="confrontation-overlay" aria-live="polite">
       <div class="overlay-title">THE CONFRONTATION</div>
       <div class="overlay-sub">PIER 9 • THE LAST FERRY</div>
-      <p class="overlay-copy">
-        <strong>Crowlumbo:</strong> “Mona! The manifest names M. Nocturne. Your crimson velvet and the diamond dust put the Star aboard this ferry. You’re not going anywhere.”
+      <p class="overlay-copy" data-speaker="crowlumbo">
+        <strong>Crowlumbo:</strong> <span>Mona! The manifest names M. Nocturne. Your crimson velvet and the diamond dust put the Star aboard this ferry. You’re not going anywhere.</span>
       </p>
-      <p class="overlay-copy">
-        <strong>Mona:</strong> “You can’t prove a thing, detective—”<br>
-        <strong>Crowlumbo:</strong> “The evidence says otherwise. Hands where I can see them.”
+      <p class="overlay-copy" data-speaker="mona">
+        <strong>Mona:</strong> <span>You can’t prove a thing, detective—</span><br>
+      </p>
+      <p class="overlay-copy" data-speaker="crowlumbo">
+        <strong>Crowlumbo:</strong> <span>The evidence says otherwise. Hands where I can see them.</span>
       </p>
       <button class="btn-begin" id="btn-confront-mona">Take Mona into Custody</button>
     </div>
@@ -930,6 +955,7 @@
     cracked: { barnaby: false, vinnie: false, mona: false },
     mistakes: 0,
     speaker: 'crowlumbo',
+    voice: true,
     speakerTag: 'CROWLUMBO',
     heading: 'ROOFTOP INVESTIGATION',
     fullText: 'Move Crowlumbo with WASD, the arrow keys, or the mobile pad. Click or tap a glowing clue to walk over, then press F or Inspect to collect it.',
@@ -956,6 +982,75 @@
   let musicGain = null;
   let musicFilter = null;
   let jazzLoop = null;
+
+  const VOICE_PROFILES = {
+    crowlumbo: { pitch: 0.82, rate: 0.94 },
+    barnaby: { pitch: 1.18, rate: 1.05 },
+    vinnie: { pitch: 0.76, rate: 1.02 },
+    mona: { pitch: 1.12, rate: 0.91 }
+  };
+
+  function speechAvailable() {
+    return typeof window.speechSynthesis?.speak === 'function'
+      && typeof window.SpeechSynthesisUtterance === 'function';
+  }
+
+  function syncVoiceButton() {
+    const button = document.getElementById('btn-voice');
+    const supported = speechAvailable();
+    button.disabled = !supported;
+    button.textContent = supported ? `Voice ${state.voice ? 'On' : 'Off'}` : 'No Voice';
+    button.classList.toggle('on', supported && state.voice);
+    button.setAttribute('aria-pressed', String(supported && state.voice));
+    button.setAttribute('aria-label', supported
+      ? `Turn character voices ${state.voice ? 'off' : 'on'}`
+      : 'Character voices are not supported in this browser');
+    button.title = supported ? `Character voices: ${state.voice ? 'on' : 'off'}` : 'Character voices are not supported in this browser';
+  }
+
+  function speakCharacterLines(lines) {
+    if (!speechAvailable()) return;
+    window.speechSynthesis.cancel();
+    if (!state.voice) return;
+
+    const voices = window.speechSynthesis.getVoices();
+    const englishVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith('en-gb'))
+      || voices.find((voice) => voice.lang.toLowerCase().startsWith('en'))
+      || null;
+    lines.forEach(({ speaker, text }) => {
+      const profile = VOICE_PROFILES[speaker] || VOICE_PROFILES.crowlumbo;
+      const utterance = new window.SpeechSynthesisUtterance(text);
+      utterance.lang = englishVoice?.lang || 'en-GB';
+      if (englishVoice) utterance.voice = englishVoice;
+      utterance.rate = profile.rate;
+      utterance.pitch = profile.pitch;
+      utterance.volume = 0.9;
+      window.speechSynthesis.speak(utterance);
+    });
+  }
+
+  function speakConfrontation() {
+    const lines = [...document.querySelectorAll('#confrontation-overlay [data-speaker]')].map((line) => ({
+      speaker: line.dataset.speaker,
+      text: line.querySelector('span').textContent
+    }));
+    speakCharacterLines(lines);
+  }
+
+  function toggleVoice() {
+    if (!speechAvailable()) return;
+    state.voice = !state.voice;
+    syncVoiceButton();
+    if (state.voice) {
+      if (!document.getElementById('confrontation-overlay').classList.contains('hidden')) {
+        speakConfrontation();
+      } else if (document.getElementById('end-overlay').classList.contains('hidden')) {
+        speakCharacterLines([{ speaker: state.speaker, text: state.fullText }]);
+      }
+    } else {
+      window.speechSynthesis.cancel();
+    }
+  }
 
   function playJazzNote(frequency, start, duration, volume, voice = 'piano') {
     const partials = voice === 'bass'
@@ -1110,6 +1205,7 @@
       box.appendChild(b);
     });
     drawPortrait();
+    speakCharacterLines([{ speaker, text }]);
   }
 
   function syncUI() {
@@ -2162,7 +2258,9 @@
     if (suspectCorrect && clueCorrect) {
       playSfx('reveal');
       document.getElementById('confrontation-overlay').classList.remove('hidden');
+      speakConfrontation();
     } else {
+      speakCharacterLines([]);
       state.act = 5;
       playSfx('wrong');
       syncUI();
@@ -2175,6 +2273,7 @@
 
   function takeMonaIntoCustody() {
     if (state.act !== 4) return;
+    speakCharacterLines([]);
     document.getElementById('confrontation-overlay').classList.add('hidden');
     state.act = 5;
     playSfx('case');
@@ -2255,6 +2354,7 @@
       toggleDossier(false);
     };
     document.getElementById('btn-sound').onclick = toggleAudio;
+    document.getElementById('btn-voice').onclick = toggleVoice;
     document.getElementById('btn-spring-trap').onclick = springTrap;
     document.getElementById('btn-confront-mona').onclick = takeMonaIntoCustody;
     document.getElementById('btn-back-club').onclick = () => {
@@ -2376,6 +2476,8 @@
       state.moveInput = { up: false, down: false, left: false, right: false };
     });
 
+    if (!speechAvailable()) state.voice = false;
+    syncVoiceButton();
     syncUI();
     syncDossier();
     drawPortrait();
