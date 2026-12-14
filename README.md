@@ -13,6 +13,6 @@ Move Crowlumbo around the rooftop and Pier 9 with `WASD` or the arrow keys. Clic
 
 Use the sound toggle for soft rain, slow noir chords, and subtle interaction cues.
 
-Character dialogue uses your browser’s built-in speech voices. Crowlumbo prefers a measured, lower-pitched American male voice; other characters have distinct pacing and pitch. Use the **Voice On/Off** button to control speech. Voice quality and availability vary by device, and system speech can still sound synthetic.
+Character dialogue uses your browser’s built-in speech voices. Crowlumbo now prefers a mature-sounding American male voice when available, with slower pacing and a lower pitch; other characters keep distinct delivery. Use the **Voice On/Off** button to control speech. Voice quality and availability vary by device, and system speech can still sound synthetic.
 
 The game runs directly in a browser from `index.html`.
