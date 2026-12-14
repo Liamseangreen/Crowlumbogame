@@ -205,18 +205,6 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(217, 174, 91, 0.14);
   }
 
-  .stage-frame::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0.22;
-    background-image: radial-gradient(rgba(242, 206, 132, 0.22) 0.6px, transparent 0.9px);
-    background-size: 5px 5px;
-  }
-
   .stage-frame.final-trap {
     aspect-ratio: auto;
     min-height: 420px;
@@ -227,7 +215,7 @@
     height: 100%;
     display: block;
     cursor: crosshair;
-    image-rendering: pixelated;
+    image-rendering: auto;
   }
 
   /* Title Overlay Inside Stage */
@@ -647,7 +635,7 @@
 
     <div class="utility-row">
       <button class="btn-dossier" id="btn-dossier">📒 Dossier 0/4</button>
-      <button class="btn-sound off" id="btn-sound" title="Toggle Rain & Jazz Audio">🔇</button>
+      <button class="btn-sound off" id="btn-sound" title="Toggle rain, noir music, and sound effects" aria-label="Toggle audio" aria-pressed="false">🔇</button>
     </div>
   </div>
 
@@ -709,7 +697,7 @@
   <!-- Dialogue Console -->
   <div class="dialogue-card" id="dialogue-card">
     <div class="portrait-col">
-      <canvas id="portrait" width="96" height="96"></canvas>
+      <canvas id="portrait" width="192" height="192"></canvas>
       <div class="portrait-tag" id="portrait-name">CROWLUMBO</div>
     </div>
     <div class="dialogue-body">
@@ -855,7 +843,7 @@
     time: 0
   };
 
-  /* Simple Web Audio Rain & Bass */
+  /* Soft procedural rain, noir chords, and UI cues. */
   let audioCtx = null;
   let rainGain = null;
   let jazzLoop = null;
@@ -870,8 +858,8 @@
       src.buffer = buf;
       src.loop = true;
       const filter = audioCtx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = 1000;
+      filter.type = 'lowpass';
+      filter.frequency.value = 850;
       rainGain = audioCtx.createGain();
       rainGain.gain.value = 0;
       src.connect(filter);
@@ -881,31 +869,88 @@
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
     state.sound = !state.sound;
-    rainGain.gain.setTargetAtTime(state.sound ? 0.08 : 0, audioCtx.currentTime, 0.2);
+    rainGain.gain.setTargetAtTime(state.sound ? 0.028 : 0, audioCtx.currentTime, 0.35);
 
     const btn = document.getElementById('btn-sound');
     btn.textContent = state.sound ? '🔊' : '🔇';
     btn.classList.toggle('off', !state.sound);
+    btn.setAttribute('aria-pressed', String(state.sound));
 
     if (state.sound && !jazzLoop) {
-      const notes = [110, 130.8, 146.8, 164.8, 130.8, 98];
-      let step = 0;
+      const chords = [
+        [110, 164.81, 196.00, 220.00],
+        [73.42, 110.00, 130.81, 174.61],
+        [98.00, 146.83, 164.81, 220.00],
+        [65.41, 98.00, 130.81, 164.81]
+      ];
+      const melody = [440, 392, 369.99, 329.63, 293.66, 329.63, 392, 349.23];
+      let bar = 0;
       jazzLoop = setInterval(() => {
         if (!state.sound) return;
         const now = audioCtx.currentTime;
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(notes[step % notes.length], now);
-        g.gain.setValueAtTime(0.05, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-        o.connect(g);
-        g.connect(audioCtx.destination);
-        o.start(now);
-        o.stop(now + 0.58);
-        step++;
-      }, 680);
+        const chord = chords[bar % chords.length];
+        chord.forEach((frequency, index) => {
+          const oscillator = audioCtx.createOscillator();
+          const envelope = audioCtx.createGain();
+          const start = now + index * 0.11;
+          const duration = index === 0 ? 2.5 : 2.1;
+          oscillator.type = index === 0 ? 'triangle' : 'sine';
+          oscillator.frequency.setValueAtTime(frequency, start);
+          envelope.gain.setValueAtTime(0.0001, start);
+          envelope.gain.linearRampToValueAtTime(index === 0 ? 0.018 : 0.008, start + 0.18);
+          envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+          oscillator.connect(envelope);
+          envelope.connect(audioCtx.destination);
+          oscillator.start(start);
+          oscillator.stop(start + duration + 0.02);
+        });
+
+        const topNote = audioCtx.createOscillator();
+        const topEnvelope = audioCtx.createGain();
+        const topStart = now + 0.72;
+        topNote.type = 'sine';
+        topNote.frequency.setValueAtTime(melody[bar % melody.length], topStart);
+        topEnvelope.gain.setValueAtTime(0.0001, topStart);
+        topEnvelope.gain.linearRampToValueAtTime(0.006, topStart + 0.12);
+        topEnvelope.gain.exponentialRampToValueAtTime(0.0001, topStart + 1.65);
+        topNote.connect(topEnvelope);
+        topEnvelope.connect(audioCtx.destination);
+        topNote.start(topStart);
+        topNote.stop(topStart + 1.68);
+        bar++;
+      }, 3000);
     }
+  }
+
+  function playSfx(kind) {
+    if (!state.sound || !audioCtx) return;
+    const cues = {
+      tap: { notes: [587.33], duration: 0.08, volume: 0.008, spacing: 0 },
+      clue: { notes: [659.25, 880], duration: 0.38, volume: 0.025, spacing: 0.09 },
+      wrong: { notes: [233.08, 196], duration: 0.24, volume: 0.018, spacing: 0.12 },
+      crack: { notes: [392, 493.88, 587.33], duration: 0.52, volume: 0.019, spacing: 0.08 },
+      chapter: { notes: [329.63, 392, 493.88, 587.33], duration: 0.72, volume: 0.017, spacing: 0.11 },
+      reveal: { notes: [220, 329.63, 440, 554.37], duration: 0.88, volume: 0.021, spacing: 0.14 },
+      case: { notes: [392, 493.88, 587.33, 783.99], duration: 0.9, volume: 0.022, spacing: 0.1 }
+    };
+    const cue = cues[kind];
+    if (!cue) return;
+
+    const now = audioCtx.currentTime;
+    cue.notes.forEach((frequency, index) => {
+      const start = now + index * cue.spacing;
+      const oscillator = audioCtx.createOscillator();
+      const envelope = audioCtx.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, start);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.linearRampToValueAtTime(cue.volume, start + 0.018);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + cue.duration);
+      oscillator.connect(envelope);
+      envelope.connect(audioCtx.destination);
+      oscillator.start(start);
+      oscillator.stop(start + cue.duration + 0.02);
+    });
   }
 
   function stamp(msg) {
@@ -935,6 +980,7 @@
       b.textContent = c.label;
       b.onclick = (e) => {
         e.stopPropagation();
+        playSfx('tap');
         c.fn();
       };
       box.appendChild(b);
@@ -1716,14 +1762,16 @@
     const canvas = document.getElementById('scene');
     const ctx = canvas.getContext('2d');
     const rect = canvas.getBoundingClientRect();
-    const pixelWidth = Math.max(160, Math.round(rect.width * 0.68));
-    const pixelHeight = Math.max(90, Math.round(rect.height * 0.68));
+    const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+    const pixelWidth = Math.round(rect.width * pixelRatio);
+    const pixelHeight = Math.round(rect.height * pixelRatio);
     if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
       canvas.width = pixelWidth;
       canvas.height = pixelHeight;
     }
-    const w = canvas.width;
-    const h = canvas.height;
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    const w = rect.width;
+    const h = rect.height;
     state.time += 0.016;
 
     if (state.act === 1) drawRooftop(ctx, w, h);
@@ -1781,6 +1829,7 @@
     const clue = clueSet.find((c) => c.id === clueId);
     if (!clue) return;
     state.found.push(clueId);
+    playSfx('clue');
     stamp(`${clue.code} LOGGED`);
     syncUI();
     syncDossier();
@@ -1799,6 +1848,7 @@
 
   function enterSpeakeasy() {
     state.act = 2;
+    playSfx('chapter');
     toggleDossier(false);
     syncDossier();
     syncUI();
@@ -1816,6 +1866,7 @@
 
   function enterHarbor() {
     state.act = 3;
+    playSfx('chapter');
     toggleDossier(false);
     syncUI();
     syncDossier();
@@ -1846,6 +1897,7 @@
     toggleDossier(false);
     if (suspect.valid.includes(clueId)) {
       state.cracked[state.suspect] = true;
+      playSfx('crack');
       const badge = document.getElementById(`badge-${state.suspect}`);
       badge.textContent = 'Cracked';
       badge.className = 'chip-badge cracked';
@@ -1856,6 +1908,7 @@
       ]);
     } else {
       state.mistakes++;
+      playSfx('wrong');
       say(state.suspect, suspect.tag, 'NO EFFECT', suspect.wrong, [
         { label: 'Try Another Exhibit', cls: 'gold', fn: () => toggleDossier(true) },
         { label: 'Change Suspect', fn: () => say('crowlumbo', 'CROWLUMBO', 'THE GILDED PERCH', 'Pick another suspect from the tabs above.') }
@@ -1871,6 +1924,7 @@
       return;
     }
     state.act = 4;
+    playSfx('reveal');
     toggleDossier(false);
     syncUI();
     document.querySelector('.stage-frame').classList.add('final-trap');
@@ -1895,6 +1949,7 @@
     const clueCorrect = state.pickClue === 'manifest';
     document.getElementById('final-trap-overlay').classList.add('hidden');
     state.act = 5;
+    playSfx(suspectCorrect && clueCorrect ? 'case' : 'wrong');
     syncUI();
     const end = document.getElementById('end-overlay');
     end.classList.remove('hidden');
@@ -1949,6 +2004,7 @@
       button.title = clue.title;
       button.dataset.val = clue.id;
       button.onclick = () => {
+        playSfx('tap');
         state.pickClue = clue.id;
         document.querySelectorAll('#clue-picks .pick-btn').forEach((b) => b.classList.remove('selected'));
         button.classList.add('selected');
@@ -1958,14 +2014,21 @@
 
     document.querySelectorAll('#suspect-picks .pick-btn').forEach((button) => {
       button.onclick = () => {
+        playSfx('tap');
         state.pickSuspect = button.dataset.val;
         document.querySelectorAll('#suspect-picks .pick-btn').forEach((b) => b.classList.remove('selected'));
         button.classList.add('selected');
       };
     });
 
-    document.getElementById('btn-dossier').onclick = () => toggleDossier();
-    document.getElementById('btn-close-dossier').onclick = () => toggleDossier(false);
+    document.getElementById('btn-dossier').onclick = () => {
+      playSfx('tap');
+      toggleDossier();
+    };
+    document.getElementById('btn-close-dossier').onclick = () => {
+      playSfx('tap');
+      toggleDossier(false);
+    };
     document.getElementById('btn-sound').onclick = toggleAudio;
     document.getElementById('btn-spring-trap').onclick = springTrap;
     document.getElementById('btn-back-club').onclick = () => {
@@ -1977,7 +2040,10 @@
     document.getElementById('btn-replay').onclick = resetGame;
 
     document.querySelectorAll('.suspect-chip').forEach((chip) => {
-      chip.onclick = () => enterSuspect(chip.dataset.id);
+      chip.onclick = () => {
+        playSfx('tap');
+        enterSuspect(chip.dataset.id);
+      };
     });
 
     function updatePointer(event) {
