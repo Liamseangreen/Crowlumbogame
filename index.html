@@ -7,15 +7,15 @@
 <title>Crowlumbo: Case of the Missing Shiny</title>
 <style>
   :root {
-    --bg-deep: #0b0907;
-    --panel-bg: #13100d;
-    --panel-card: #191510;
-    --border-gold: #4a3b24;
+    --bg-deep: #050607;
+    --panel-bg: #100e0c;
+    --panel-card: #171411;
+    --border-gold: #594526;
     --gold: #d9ae5b;
     --gold-bright: #f5cf76;
     --gold-dark: #8a692d;
     --cream: #f2ead9;
-    --muted: #9e9381;
+    --muted: #a39a8b;
     --crimson: #b83232;
     --crimson-bright: #ef4444;
     --emerald: #34d399;
@@ -37,12 +37,24 @@
   }
 
   .game-shell {
+    position: relative;
+    isolation: isolate;
     max-width: 960px;
-    margin: 0 auto;
-    padding: 12px;
+    min-height: calc(100vh - 28px);
+    margin: 14px auto;
+    padding: 22px;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
+    border: 1px solid rgba(217, 174, 91, 0.13);
+    border-radius: 36px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(116, 77, 33, 0.10), transparent 55%),
+      radial-gradient(rgba(242, 206, 132, 0.035) 1px, transparent 1px),
+      #0d0c0b;
+    background-size: auto, 18px 18px, auto;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
   }
 
   /* Top Brand & Act Stepper Bar */
@@ -52,7 +64,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 6px 4px;
+    padding: 4px 4px 14px;
+    border-bottom: 1px solid rgba(217, 174, 91, 0.20);
   }
 
   .brand-lockup {
@@ -62,9 +75,9 @@
   }
 
   .shield-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
     border: 1.5px solid var(--gold-dark);
     background: radial-gradient(circle at 50% 30%, #261e14, #110d09);
     display: flex;
@@ -75,10 +88,10 @@
   }
 
   .brand-title {
-    font-family: 'Playfair Display', serif;
+    font-family: Georgia, 'Times New Roman', serif;
     font-weight: 900;
-    font-size: 20px;
-    letter-spacing: 0.14em;
+    font-size: 27px;
+    letter-spacing: 0.11em;
     color: var(--gold-bright);
   }
 
@@ -88,15 +101,15 @@
     gap: 8px;
     background: var(--panel-bg);
     border: 1px solid var(--border-gold);
-    border-radius: 10px;
-    padding: 6px 10px;
+    border-radius: 18px;
+    padding: 7px 10px;
     flex: 1 1 340px;
     justify-content: space-between;
   }
 
   .act-pill {
     padding: 6px 12px;
-    border-radius: 7px;
+    border-radius: 12px;
     font-size: 12.5px;
     font-weight: 700;
     text-align: center;
@@ -107,7 +120,10 @@
   }
 
   .act-pill.active {
-    background: linear-gradient(180deg, #f3cd74 0%, #c89a45 100%);
+    background:
+      radial-gradient(rgba(102, 70, 27, 0.12) 1px, transparent 1px),
+      linear-gradient(180deg, #f7d58d 0%, #d7a64e 100%);
+    background-size: 14px 14px, auto;
     color: #17120b;
     box-shadow: 0 2px 10px rgba(217, 174, 91, 0.35);
   }
@@ -124,7 +140,7 @@
     font-size: 12px;
     font-weight: 700;
     padding: 4px 10px;
-    border-radius: 7px;
+    border-radius: 9px;
     white-space: nowrap;
   }
 
@@ -135,14 +151,17 @@
   }
 
   .btn-dossier {
-    background: linear-gradient(180deg, #f3cd74 0%, #c89a45 100%);
+    background:
+      radial-gradient(rgba(113, 81, 35, 0.10) 1px, transparent 1px),
+      linear-gradient(180deg, #f3e7cd 0%, #e5d7ba 100%);
+    background-size: 14px 14px, auto;
     border: 1px solid #fae09e;
     color: #17120b;
     font-family: 'Courier Prime', monospace;
     font-weight: 700;
     font-size: 13px;
     padding: 7px 14px;
-    border-radius: 8px;
+    border-radius: 24px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -181,9 +200,26 @@
     min-height: 200px;
     background: #0d0b09;
     border: 1px solid var(--border-gold);
-    border-radius: 12px;
+    border-radius: 24px;
     overflow: hidden;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(217, 174, 91, 0.14);
+  }
+
+  .stage-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.22;
+    background-image: radial-gradient(rgba(242, 206, 132, 0.22) 0.6px, transparent 0.9px);
+    background-size: 5px 5px;
+  }
+
+  .stage-frame.final-trap {
+    aspect-ratio: auto;
+    min-height: 420px;
   }
 
   canvas#scene {
@@ -191,6 +227,7 @@
     height: 100%;
     display: block;
     cursor: crosshair;
+    image-rendering: pixelated;
   }
 
   /* Title Overlay Inside Stage */
@@ -205,6 +242,7 @@
     text-align: center;
     padding: 20px;
     z-index: 10;
+    overflow-y: auto;
   }
 
   .stage-overlay.hidden {
@@ -332,10 +370,13 @@
 
   /* Dossier Drawer */
   .dossier-drawer {
-    background: var(--panel-card);
+    background:
+      radial-gradient(rgba(217, 174, 91, 0.035) 1px, transparent 1px),
+      var(--panel-card);
+    background-size: 16px 16px;
     border: 1px solid var(--border-gold);
-    border-radius: 12px;
-    padding: 12px;
+    border-radius: 20px;
+    padding: 16px;
     display: none;
     flex-direction: column;
     gap: 8px;
@@ -408,13 +449,16 @@
 
   /* Bottom Dialogue Card (Matches Screenshot) */
   .dialogue-card {
-    background: var(--panel-bg);
+    background:
+      radial-gradient(rgba(217, 174, 91, 0.035) 1px, transparent 1px),
+      linear-gradient(145deg, #171310, #0d0c0b);
+    background-size: 16px 16px, auto;
     border: 1px solid var(--border-gold);
-    border-radius: 12px;
-    padding: 12px;
+    border-radius: 24px;
+    padding: 16px;
     display: grid;
-    grid-template-columns: 78px 1fr;
-    gap: 12px;
+    grid-template-columns: 96px 1fr;
+    gap: 16px;
     align-items: start;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
   }
@@ -427,9 +471,9 @@
   }
 
   canvas#portrait {
-    width: 74px;
-    height: 74px;
-    border-radius: 8px;
+    width: 88px;
+    height: 88px;
+    border-radius: 16px;
     border: 1px solid var(--border-gold);
     background: #17130f;
   }
@@ -470,8 +514,8 @@
   }
 
   .dialogue-copy {
-    font-size: 13.5px;
-    line-height: 1.5;
+    font-size: 15px;
+    line-height: 1.6;
     color: var(--cream);
     min-height: 42px;
   }
@@ -551,14 +595,18 @@
   }
 
   @media (max-width: 680px) {
-    .game-shell { padding: 6px; gap: 6px; }
-    .top-header { gap: 6px; }
-    .brand-title { font-size: 16px; }
-    .act-stepper { order: 3; flex-basis: 100%; }
-    .act-pill { font-size: 10px; padding: 5px 6px; }
+    .game-shell { min-height: calc(100svh - 8vw); margin: 4vw; padding: 12px; gap: 10px; border-radius: 28px; }
+    .top-header { gap: 8px; padding: 3px 2px 12px; }
+    .brand-title { font-size: 22px; }
+    .shield-icon { width: 38px; height: 38px; }
+    .act-stepper { order: 2; flex-basis: 100%; gap: 3px; padding: 6px; border-radius: 16px; }
+    .utility-row { order: 3; }
+    .act-pill { flex: 1; font-size: 10px; padding: 6px 3px; }
+    .count-chip { padding: 5px 7px; font-size: 11px; }
     .dialogue-card { grid-template-columns: 58px 1fr; gap: 8px; padding: 8px; }
-    canvas#portrait { width: 56px; height: 56px; }
-    .dialogue-copy { min-height: 58px; font-size: 12.5px; }
+    .dialogue-card { grid-template-columns: 68px 1fr; gap: 10px; padding: 12px; }
+    canvas#portrait { width: 64px; height: 64px; border-radius: 12px; }
+    .dialogue-copy { min-height: 58px; font-size: 13px; }
     .action-buttons { gap: 5px; }
     .btn-choice { min-height: 38px; }
     .key-hint { display: none; }
@@ -566,7 +614,8 @@
 
   @media (max-width: 430px) {
     .brand-lockup { gap: 6px; }
-    .shield-icon { width: 30px; height: 30px; }
+    .brand-title { font-size: 19px; }
+    .shield-icon { width: 34px; height: 34px; }
     .btn-dossier { padding: 7px 8px; font-size: 11px; }
     .suspect-strip { gap: 4px; }
     .suspect-chip { font-size: 10px; padding: 5px 6px; }
@@ -592,7 +641,8 @@
       <div class="act-pill active" id="step-1">1.<br>Rooftop</div>
       <div class="act-pill" id="step-2">2.<br>Speakeasy</div>
       <div class="count-chip" id="clue-counter">0/4</div>
-      <div class="act-pill" id="step-3">3. "One More<br>Thing..."</div>
+      <div class="act-pill" id="step-3">3.<br>Pier 9</div>
+      <div class="act-pill" id="step-4">4. "One More<br>Thing..."</div>
     </div>
 
     <div class="utility-row">
@@ -614,11 +664,11 @@
 
     <div class="stamp-banner" id="stamp-banner">CLUE LOGGED</div>
 
-    <!-- Act 3 Final Trap Overlay -->
-    <div class="stage-overlay hidden" id="act3-overlay">
+    <!-- Final Trap Overlay -->
+    <div class="stage-overlay hidden" id="final-trap-overlay">
       <div class="overlay-sub" style="margin-bottom:6px;">"Oh, just one more thing..."</div>
       <p class="overlay-copy" style="margin-bottom:10px;">
-        Crowlumbo pauses at the speakeasy door. Pick the mastermind and the exhibit that seals the arrest:
+        At the last ferry, Crowlumbo spots one detail the thief overlooked. Pick the mastermind and the evidence that seals the case:
       </p>
       <div class="accuse-box">
         <div style="font-size:11px;color:var(--gold);text-transform:uppercase;">Mastermind</div>
@@ -631,8 +681,8 @@
         <div class="accuse-row" style="grid-template-columns:repeat(2,1fr);" id="clue-picks"></div>
       </div>
       <div style="display:flex;gap:8px;">
-        <button class="btn-begin" id="btn-spring-trap">Spring the Trap</button>
-        <button class="btn-choice" id="btn-back-club">Back</button>
+        <button class="btn-begin" id="btn-spring-trap">Stop the Ferry</button>
+        <button class="btn-choice" id="btn-back-club">Back to Pier</button>
       </div>
     </div>
 
@@ -712,6 +762,34 @@
     }
   ];
 
+  const HARBOR_CLUES = [
+    {
+      id: 'manifest',
+      code: 'Exhibit E',
+      title: 'The Midnight Shipping Manifest',
+      desc: 'A carbon copy lists crate 17 under M. Nocturne, Madame Mona’s stage name, loaded onto the 12:15 ferry.',
+      nx: 0.34,
+      ny: 0.59
+    },
+    {
+      id: 'velvet',
+      code: 'Exhibit F',
+      title: 'Crimson Stage Velvet',
+      desc: 'A torn velvet thread clings to crate 17. The same rare crimson fabric trims Mona’s performance gown.',
+      nx: 0.58,
+      ny: 0.74
+    },
+    {
+      id: 'ticket',
+      code: 'Exhibit G',
+      title: 'The Ferryman’s Punch',
+      desc: 'A one-way ticket is dusted with diamond powder. The empty velvet nest in crate 17 confirms the Star is already aboard.',
+      nx: 0.82,
+      ny: 0.58
+    }
+  ];
+  const ALL_CLUES = [...CLUES, ...HARBOR_CLUES];
+
   const SUSPECTS = {
     barnaby: {
       name: 'Barnaby Magpie',
@@ -773,7 +851,7 @@
     my: 0.5,
     hoveredClue: null,
     pickSuspect: 'mona',
-    pickClue: 'lock',
+    pickClue: 'manifest',
     time: 0
   };
 
@@ -865,10 +943,11 @@
   }
 
   function syncUI() {
-    document.getElementById('clue-counter').textContent = `${state.found.length}/4`;
-    document.getElementById('btn-dossier').textContent = `📒 Dossier ${state.found.length}/4`;
+    const clueTotal = state.act >= 3 ? ALL_CLUES.length : CLUES.length;
+    document.getElementById('clue-counter').textContent = `${state.found.length}/${clueTotal}`;
+    document.getElementById('btn-dossier').textContent = `📒 Dossier ${state.found.length}/${clueTotal}`;
 
-    for (let i = 1; i <= 3; i++) {
+    for (let i = 1; i <= 4; i++) {
       const step = document.getElementById(`step-${i}`);
       step.className = 'act-pill';
       if (i === state.act) step.classList.add('active');
@@ -889,7 +968,7 @@
     }
 
     grid.innerHTML = '';
-    CLUES.filter((clue) => state.found.includes(clue.id)).forEach((clue) => {
+    ALL_CLUES.filter((clue) => state.found.includes(clue.id)).forEach((clue) => {
       const item = document.createElement('div');
       item.className = 'clue-item' + (state.act === 2 ? ' presentable' : '');
       item.innerHTML = `
@@ -907,7 +986,7 @@
     document.getElementById('dossier-drawer').classList.toggle('open', state.dossierOpen);
   }
 
-  function drawCharacter(ctx, type, scale = 1, selected = false) {
+  function drawCharacter(ctx, type, scale = 1) {
     ctx.save();
     ctx.scale(scale, scale);
 
@@ -923,16 +1002,6 @@
     ctx.beginPath();
     ctx.ellipse(0, -3, 53, 10, 0, 0, Math.PI * 2);
     ctx.fill();
-
-    if (selected) {
-      const halo = ctx.createRadialGradient(0, -83, 8, 0, -83, 82);
-      halo.addColorStop(0, 'rgba(245,207,118,.24)');
-      halo.addColorStop(1, 'rgba(245,207,118,0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.ellipse(0, -85, 82, 105, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
 
     ctx.fillStyle = '#171613';
     ctx.fillRect(-18, -17, 12, 17);
@@ -1187,7 +1256,7 @@
 
     ctx.save();
     ctx.translate(size * 0.50, size * 1.14);
-    drawCharacter(ctx, state.speaker, size / 130, true);
+    drawCharacter(ctx, state.speaker, size / 130);
     ctx.restore();
   }
 
@@ -1329,8 +1398,8 @@
       ctx.restore();
     });
 
-    const lightX = w * 0.15 + 64 * (h / 300);
-    const lightY = h * 0.91 - 58 * (h / 300);
+    const lightX = w * 0.15 + 64 * (h / 340);
+    const lightY = h * 0.74 - 58 * (h / 340);
     ctx.save();
     ctx.globalAlpha = 0.25;
     ctx.fillStyle = '#f5cf76';
@@ -1343,8 +1412,8 @@
     ctx.restore();
 
     ctx.save();
-    ctx.translate(w * 0.15, h * 0.91);
-    drawCharacter(ctx, 'crowlumbo', h / 300, true);
+    ctx.translate(w * 0.15, h * 0.74);
+    drawCharacter(ctx, 'crowlumbo', h / 340);
     ctx.restore();
 
     ctx.fillStyle = 'rgba(11,10,9,.88)';
@@ -1449,7 +1518,7 @@
     suspects.forEach((suspect) => {
       ctx.save();
       ctx.translate(w * suspect.x, h * 0.88);
-      drawCharacter(ctx, suspect.id, h / 445, state.suspect === suspect.id);
+      drawCharacter(ctx, suspect.id, h / 520);
       ctx.restore();
     });
 
@@ -1466,23 +1535,205 @@
     ctx.textAlign = 'start';
   }
 
+  function drawHarbor(ctx, w, h, finalMoment = false) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#111722');
+    sky.addColorStop(0.56, '#252329');
+    sky.addColorStop(1, '#30231d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#d2b778';
+    ctx.beginPath();
+    ctx.arc(w * 0.19, h * 0.30, h * 0.075, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#15181d';
+    ctx.fillRect(0, h * 0.42, w * 0.25, h * 0.31);
+    ctx.fillRect(w * 0.27, h * 0.34, w * 0.17, h * 0.39);
+    ctx.fillRect(w * 0.48, h * 0.39, w * 0.24, h * 0.34);
+    ctx.fillStyle = '#e2ad5c';
+    for (let i = 0; i < 9; i++) {
+      ctx.fillRect(w * (0.03 + i * 0.045), h * (0.48 + (i % 3) * 0.065), w * 0.013, h * 0.024);
+    }
+
+    ctx.strokeStyle = '#42352c';
+    ctx.lineWidth = Math.max(3, h * 0.018);
+    ctx.beginPath();
+    ctx.moveTo(w * 0.18, h * 0.43);
+    ctx.lineTo(w * 0.29, h * 0.18);
+    ctx.lineTo(w * 0.82, h * 0.18);
+    ctx.lineTo(w * 0.82, h * 0.43);
+    ctx.moveTo(w * 0.38, h * 0.18);
+    ctx.lineTo(w * 0.38, h * 0.48);
+    ctx.moveTo(w * 0.68, h * 0.18);
+    ctx.lineTo(w * 0.68, h * 0.48);
+    ctx.stroke();
+    ctx.strokeStyle = '#988056';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.28, h * 0.21);
+    ctx.lineTo(w * 0.82, h * 0.21);
+    ctx.stroke();
+
+    const water = ctx.createLinearGradient(0, h * 0.67, 0, h);
+    water.addColorStop(0, '#1d2831');
+    water.addColorStop(1, '#101820');
+    ctx.fillStyle = water;
+    ctx.fillRect(0, h * 0.67, w, h * 0.33);
+    ctx.strokeStyle = 'rgba(177,190,192,.27)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 17; i++) {
+      const y = h * (0.73 + i * 0.014);
+      const x = ((i * 97 + state.time * 24) % (w + 80)) - 40;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w * (0.09 + (i % 4) * 0.02), y);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#3b3028';
+    ctx.fillRect(0, h * 0.66, w, h * 0.11);
+    ctx.strokeStyle = '#8b6940';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 11; i++) {
+      const x = i * w / 10;
+      ctx.beginPath();
+      ctx.moveTo(x, h * 0.67);
+      ctx.lineTo(x - w * 0.03, h * 0.77);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#252b30';
+    roundedRect(ctx, w * 0.68, h * 0.38, w * 0.25, h * 0.28, 4);
+    ctx.fill();
+    ctx.fillStyle = '#303a42';
+    ctx.fillRect(w * 0.70, h * 0.41, w * 0.21, h * 0.22);
+    ctx.strokeStyle = '#7d6745';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(w * 0.70, h * 0.41, w * 0.21, h * 0.22);
+    ctx.fillStyle = '#c39348';
+    ctx.fillRect(w * 0.70, h * 0.41, w * 0.21, h * 0.025);
+    ctx.fillStyle = '#111417';
+    ctx.fillRect(w * 0.79, h * 0.47, w * 0.015, h * 0.10);
+
+    HARBOR_CLUES.forEach((clue) => {
+      const x = clue.nx * w;
+      const y = clue.ny * h;
+      ctx.save();
+      ctx.translate(x, y);
+      if (clue.id === 'manifest') {
+        ctx.fillStyle = '#d9c99e';
+        roundedRect(ctx, -23, -29, 46, 58, 3);
+        ctx.fill();
+        ctx.fillStyle = '#423626';
+        ctx.fillRect(-15, -20, 30, 3);
+        ctx.fillRect(-15, -11, 26, 2);
+        ctx.fillRect(-15, -4, 30, 2);
+        ctx.fillRect(-15, 3, 21, 2);
+        ctx.fillStyle = '#9b4036';
+        ctx.fillRect(-11, 12, 21, 9);
+        ctx.fillStyle = '#f1d9a1';
+        ctx.font = 'bold 6px monospace';
+        ctx.fillText('NOCTURNE', -10, 19);
+      } else if (clue.id === 'velvet') {
+        ctx.fillStyle = '#9d3540';
+        ctx.beginPath();
+        ctx.moveTo(-26, -8); ctx.lineTo(-8, -20); ctx.lineTo(1, -6);
+        ctx.lineTo(25, -14); ctx.lineTo(17, 15); ctx.lineTo(-18, 19);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#edb4a0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-17, 11); ctx.lineTo(-7, 0); ctx.lineTo(3, 8); ctx.lineTo(17, -8);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#dfd1af';
+        roundedRect(ctx, -27, -16, 54, 32, 4);
+        ctx.fill();
+        ctx.fillStyle = '#9b4036';
+        ctx.fillRect(-27, -16, 10, 32);
+        ctx.fillStyle = '#28221b';
+        ctx.font = 'bold 9px monospace';
+        ctx.fillText('12:15', -12, 4);
+        ctx.fillStyle = '#cba04f';
+        ctx.beginPath();
+        ctx.arc(18, -8, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    const characterX = finalMoment ? w * 0.24 : w * 0.14;
+    ctx.save();
+    ctx.translate(characterX, h * 0.74);
+    drawCharacter(ctx, 'crowlumbo', h / 340);
+    ctx.restore();
+
+    if (finalMoment) {
+      ctx.fillStyle = '#12171b';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.66, h * 0.56);
+      ctx.lineTo(w * 0.92, h * 0.56);
+      ctx.lineTo(w * 0.99, h * 0.70);
+      ctx.lineTo(w * 0.61, h * 0.70);
+      ctx.closePath();
+      ctx.fill();
+      ctx.save();
+      ctx.translate(w * 0.82, h * 0.67);
+      drawCharacter(ctx, 'mona', h / 500);
+      ctx.restore();
+    }
+
+    const location = finalMoment ? 'THE LAST FERRY  •  12:15 AM' : 'PIER 9  •  THE LAST FERRY';
+    ctx.fillStyle = 'rgba(11,10,9,.88)';
+    ctx.strokeStyle = '#846332';
+    ctx.lineWidth = 1.5;
+    roundedRect(ctx, w * 0.035, h * 0.065, w * 0.60, h * 0.14, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f5cf76';
+    ctx.beginPath();
+    ctx.arc(w * 0.07, h * 0.135, Math.max(4, h * 0.014), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = `bold ${Math.max(11, h * 0.043)}px Georgia, serif`;
+    ctx.fillText(location, w * 0.10, h * 0.15);
+
+    ctx.strokeStyle = 'rgba(220,230,237,.45)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 66; i++) {
+      const x = (i * 83 + state.time * 105) % w;
+      const y = (i * 47 + state.time * 190) % h;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - h * 0.018, y + h * 0.045);
+      ctx.stroke();
+    }
+  }
+
   function drawScene() {
     const canvas = document.getElementById('scene');
     const ctx = canvas.getContext('2d');
     const rect = canvas.getBoundingClientRect();
-    if (canvas.width !== Math.round(rect.width) || canvas.height !== Math.round(rect.height)) {
-      canvas.width = Math.round(rect.width);
-      canvas.height = Math.round(rect.height);
+    const pixelWidth = Math.max(160, Math.round(rect.width * 0.68));
+    const pixelHeight = Math.max(90, Math.round(rect.height * 0.68));
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
     }
     const w = canvas.width;
     const h = canvas.height;
     state.time += 0.016;
 
     if (state.act === 1) drawRooftop(ctx, w, h);
-    else drawSpeakeasy(ctx, w, h);
+    else if (state.act === 2) drawSpeakeasy(ctx, w, h);
+    else if (state.act === 3) drawHarbor(ctx, w, h);
+    else drawHarbor(ctx, w, h, true);
 
-    if (state.started && state.act === 1) {
-      CLUES.forEach((clue) => {
+    const activeClues = state.act === 1 ? CLUES : state.act === 3 ? HARBOR_CLUES : [];
+    if (state.started && activeClues.length) {
+      activeClues.forEach((clue) => {
         if (state.found.includes(clue.id)) return;
         const x = clue.nx * w;
         const y = clue.ny * h;
@@ -1525,14 +1776,24 @@
   }
 
   function collectClue(clueId) {
-    if (state.act !== 1 || state.found.includes(clueId)) return;
-    const clue = CLUES.find((c) => c.id === clueId);
+    if (![1, 3].includes(state.act) || state.found.includes(clueId)) return;
+    const clueSet = state.act === 1 ? CLUES : HARBOR_CLUES;
+    const clue = clueSet.find((c) => c.id === clueId);
+    if (!clue) return;
     state.found.push(clueId);
     stamp(`${clue.code} LOGGED`);
     syncUI();
     syncDossier();
-    say('crowlumbo', 'CROWLUMBO', 'CLUE DISCOVERED', `${clue.title}. ${clue.desc}`, [
-      { label: state.found.length === 4 ? 'Go to the Speakeasy' : 'Keep Searching', cls: state.found.length === 4 ? 'gold' : '', fn: () => state.found.length === 4 ? enterSpeakeasy() : say('crowlumbo', 'CROWLUMBO', 'ROOFTOP CRIME SCENE', 'There are more clues in the rain. Scan the remaining glints.') }
+    const chapterCount = clueSet.filter((item) => state.found.includes(item.id)).length;
+    const chapterComplete = chapterCount === clueSet.length;
+    const next = state.act === 1
+      ? () => chapterComplete ? enterSpeakeasy() : say('crowlumbo', 'CROWLUMBO', 'ROOFTOP INVESTIGATION', 'The rain is washing the trail away. Keep searching the roof.')
+      : () => chapterComplete ? openFinalTrap() : say('crowlumbo', 'CROWLUMBO', 'PIER 9 • THE LAST FERRY', 'The 12:15 ferry is nearly ready to cast off. Search the dock before it leaves.');
+    const label = chapterComplete
+      ? state.act === 1 ? 'Follow the trail to the speakeasy' : 'Confront Mona at the ferry'
+      : 'Keep searching';
+    say('crowlumbo', 'CROWLUMBO', chapterComplete ? 'THE CLUES FIT' : 'EVIDENCE RECOVERED', `${clue.title}. ${clue.desc}`, [
+      { label, cls: chapterComplete ? 'gold' : '', fn: next }
     ]);
   }
 
@@ -1541,19 +1802,32 @@
     toggleDossier(false);
     syncDossier();
     syncUI();
-    say(state.suspect, SUSPECTS[state.suspect].tag, 'THE GILDED PERCH', SUSPECTS[state.suspect].intro, [
+    const choices = [
       { label: SUSPECTS[state.suspect].q1, fn: () => askSuspect(1) },
       { label: SUSPECTS[state.suspect].q2, fn: () => askSuspect(2) },
       { label: 'Present Evidence', cls: 'gold', fn: () => {
         toggleDossier(true);
         say('crowlumbo', 'CROWLUMBO', 'EVIDENCE DOSSIER', 'Choose an exhibit from the dossier, or keep the questioning civil.');
       } }
+    ];
+    if (Object.values(state.cracked).some(Boolean)) choices.push({ label: 'Follow the harbor trail', fn: enterHarbor });
+    say(state.suspect, SUSPECTS[state.suspect].tag, 'THE GILDED PERCH', SUSPECTS[state.suspect].intro, choices);
+  }
+
+  function enterHarbor() {
+    state.act = 3;
+    toggleDossier(false);
+    syncUI();
+    syncDossier();
+    say('crowlumbo', 'CROWLUMBO', 'PIER 9 • THE LAST FERRY', 'Barnaby’s confession points to Pier 9. A 12:15 sailing is minutes away, and one crate is booked under Mona’s stage name. Find the manifest, the torn velvet, and the ferryman’s ticket before the ship leaves.', [
+      { label: 'Search the dock', cls: 'gold', fn: () => say('crowlumbo', 'CROWLUMBO', 'PIER 9 • THE LAST FERRY', 'Rain blurs the ink on the dock. Sweep your beam over the glowing marks and search every corner.') },
+      { label: 'Review the dossier', fn: () => toggleDossier(true) }
     ]);
   }
 
   function askSuspect(question) {
     const suspect = SUSPECTS[state.suspect];
-    say(state.suspect, suspect.tag, 'INTERROGATION', suspect[question === 1 ? 'r1' : 'r2'], [
+    const choices = [
       { label: 'Ask Another Question', fn: () => {
         say(state.suspect, suspect.tag, 'INTERROGATION', suspect.intro, [
           { label: suspect.q1, fn: () => askSuspect(1) },
@@ -1562,7 +1836,9 @@
         ]);
       }},
       { label: 'Change Suspect', fn: () => say('crowlumbo', 'CROWLUMBO', 'THE GILDED PERCH', 'Pick a suspect from the tabs above.') }
-    ]);
+    ];
+    if (Object.values(state.cracked).some(Boolean)) choices.push({ label: 'Follow the harbor trail', cls: 'gold', fn: enterHarbor });
+    say(state.suspect, suspect.tag, 'INTERROGATION', suspect[question === 1 ? 'r1' : 'r2'], choices);
   }
 
   function presentEvidence(clueId) {
@@ -1576,7 +1852,7 @@
       stamp('ALIBI CRACKED');
       say(state.suspect, suspect.tag, 'ALIBI BROKEN', suspect.crack, [
         { label: 'Continue Interrogation', cls: 'gold', fn: () => askSuspect(1) },
-        { label: 'Spring the Trap', cls: 'red', fn: openFinalTrap }
+        { label: 'Follow the harbor trail', cls: 'red', fn: enterHarbor }
       ]);
     } else {
       state.mistakes++;
@@ -1588,33 +1864,37 @@
   }
 
   function openFinalTrap() {
-    if (!state.cracked.mona && !state.cracked.barnaby && !state.cracked.vinnie) {
-      say('crowlumbo', 'CROWLUMBO', 'NOT ENOUGH', 'The trap is too thin. Break at least one alibi before naming the mastermind.', [
-        { label: 'Continue Interrogation', cls: 'gold', fn: () => enterSuspect(state.suspect) }
+    if (state.act !== 3 || HARBOR_CLUES.some((clue) => !state.found.includes(clue.id))) {
+      say('crowlumbo', 'CROWLUMBO', 'THE FERRY IS LEAVING', 'There is still evidence on the dock. Search all three glowing marks before making your accusation.', [
+        { label: 'Back to the search', cls: 'gold', fn: () => say('crowlumbo', 'CROWLUMBO', 'PIER 9 • THE LAST FERRY', 'Search the manifest, the crimson thread, and the ferryman’s ticket.') }
       ]);
       return;
     }
-    state.act = 3;
+    state.act = 4;
+    toggleDossier(false);
     syncUI();
-    document.getElementById('act3-overlay').classList.remove('hidden');
+    document.querySelector('.stage-frame').classList.add('final-trap');
+    document.getElementById('final-trap-overlay').classList.remove('hidden');
   }
 
   function enterSuspect(id) {
     state.suspect = id;
     syncUI();
     const suspect = SUSPECTS[id];
-    say(id, suspect.tag, 'THE GILDED PERCH', state.cracked[id] ? suspect.done : suspect.intro, [
+    const choices = [
       { label: suspect.q1, fn: () => askSuspect(1) },
       { label: suspect.q2, fn: () => askSuspect(2) },
       { label: 'Present Evidence', cls: 'gold', fn: () => toggleDossier(true) }
-    ]);
+    ];
+    if (Object.values(state.cracked).some(Boolean)) choices.push({ label: 'Follow the harbor trail', fn: enterHarbor });
+    say(id, suspect.tag, 'THE GILDED PERCH', state.cracked[id] ? suspect.done : suspect.intro, choices);
   }
 
   function springTrap() {
     const suspectCorrect = state.pickSuspect === 'mona';
-    const clueCorrect = state.pickClue === 'lock';
-    document.getElementById('act3-overlay').classList.add('hidden');
-    state.act = 4;
+    const clueCorrect = state.pickClue === 'manifest';
+    document.getElementById('final-trap-overlay').classList.add('hidden');
+    state.act = 5;
     syncUI();
     const end = document.getElementById('end-overlay');
     end.classList.remove('hidden');
@@ -1622,11 +1902,11 @@
     if (suspectCorrect && clueCorrect) {
       document.getElementById('end-title').textContent = 'CASE CLOSED';
       document.getElementById('end-sub').textContent = 'One More Thing...';
-      document.getElementById('end-copy').textContent = `The lipstick smudge and Mona’s contrived alibi were the final pieces. The Star of Ravenhurst was recovered with ${state.mistakes} false move${state.mistakes === 1 ? '' : 's'} along the way.`;
+      document.getElementById('end-copy').textContent = `The manifest was booked under Mona’s stage name. The velvet thread and diamond dust put the Star of Ravenhurst on her ferry. Crowlumbo blocks the gangway and returns the jewel to its case${state.mistakes ? ` after ${state.mistakes} wrong turn${state.mistakes === 1 ? '' : 's'}` : ''}.`;
     } else {
       document.getElementById('end-title').textContent = 'A FALSE ACCUSATION';
       document.getElementById('end-sub').textContent = 'The Culprit Flew the Coop';
-      document.getElementById('end-copy').textContent = 'The evidence did not fit the accusation. Mona slipped through the speakeasy door—and Crowlumbo has one more lesson to learn.';
+      document.getElementById('end-copy').textContent = 'The manifest and the name on your accusation do not match. Mona slips aboard the ferry with the Star. The case is still open.';
     }
   }
 
@@ -1638,9 +1918,10 @@
     state.cracked = { barnaby: false, vinnie: false, mona: false };
     state.mistakes = 0;
     state.pickSuspect = 'mona';
-    state.pickClue = 'lock';
+    state.pickClue = 'manifest';
     document.getElementById('end-overlay').classList.add('hidden');
-    document.getElementById('act3-overlay').classList.add('hidden');
+    document.getElementById('final-trap-overlay').classList.add('hidden');
+    document.querySelector('.stage-frame').classList.remove('final-trap');
     document.querySelectorAll('.chip-badge').forEach((badge) => {
       badge.textContent = 'Alibi';
       badge.className = 'chip-badge';
@@ -1661,7 +1942,7 @@
     const canvas = document.getElementById('scene');
     const cluePicks = document.getElementById('clue-picks');
 
-    CLUES.forEach((clue) => {
+    HARBOR_CLUES.forEach((clue) => {
       const button = document.createElement('button');
       button.className = 'pick-btn' + (clue.id === state.pickClue ? ' selected' : '');
       button.textContent = clue.code;
@@ -1688,8 +1969,9 @@
     document.getElementById('btn-sound').onclick = toggleAudio;
     document.getElementById('btn-spring-trap').onclick = springTrap;
     document.getElementById('btn-back-club').onclick = () => {
-      document.getElementById('act3-overlay').classList.add('hidden');
-      state.act = 2;
+      document.getElementById('final-trap-overlay').classList.add('hidden');
+      document.querySelector('.stage-frame').classList.remove('final-trap');
+      state.act = 3;
       syncUI();
     };
     document.getElementById('btn-replay').onclick = resetGame;
@@ -1703,8 +1985,9 @@
       state.mx = (event.clientX - rect.left) / rect.width;
       state.my = (event.clientY - rect.top) / rect.height;
       state.hoveredClue = null;
-      if (state.started && state.act === 1) {
-        CLUES.forEach((clue) => {
+      const activeClues = state.act === 1 ? CLUES : state.act === 3 ? HARBOR_CLUES : [];
+      if (state.started && activeClues.length) {
+        activeClues.forEach((clue) => {
           if (state.found.includes(clue.id)) return;
           const dx = state.mx - clue.nx;
           const dy = state.my - clue.ny;
